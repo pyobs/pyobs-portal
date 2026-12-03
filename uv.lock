@@ -2958,7 +2958,7 @@ wheels = [
 
 [[package]]
 name = "pyobs-core"
-version = "2.37.1"
+version = "2.37.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -2977,9 +2977,9 @@ dependencies = [
     { name = "slixmpp" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/af/ab/a8aa2897d6c2f2d6c70cb8ae26b7a519d7e0c53c477513963b10ff7ac293/pyobs_core-2.37.1.tar.gz", hash = "sha256:2b6f99f7d7700d244cb38439c221a852458685f5781f775476c735eeea8648bc", size = 521694, upload-time = "2026-12-03T18:47:18.651Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1e/f1/7dab89ce888b963e7b1e5627d6ff88551518cc15939327216b687651bd45/pyobs_core-2.37.2.tar.gz", hash = "sha256:b5046331ddbd8a9bf4d80153febb085539d1d79b9340ee2a470a2615b3238d9e", size = 521744, upload-time = "2026-12-03T19:30:23.153Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/25/d9/cf22061222b2776258ef605a506faca6518f128d4731c8f9d17d309bc4f2/pyobs_core-2.37.1-py3-none-any.whl", hash = "sha256:4a2035307c9622d6055b9ab1834ee8396f322d0d397c36a65d792fe8f138086f", size = 774179, upload-time = "2026-12-03T18:47:16.894Z" },
+    { url = "https://files.pythonhosted.org/packages/b1/1d/86fecd617931cc5670b8e2e1b36e8450755d9159579b0601220680e18cc3/pyobs_core-2.37.2-py3-none-any.whl", hash = "sha256:77074f259b8f782f8016399c9ae7989b93d34ad7cfaa0fd0c9374b146fac071d", size = 774216, upload-time = "2026-12-03T19:30:21.049Z" },
 ]
 
 [package.optional-dependencies]
@@ -3012,7 +3012,7 @@ full = [
 
 [[package]]
 name = "pyobs-portal"
-version = "2.8.11"
+version = "2.8.12"
 source = { editable = "." }
 dependencies = [
     { name = "apscheduler" },
@@ -3056,7 +3056,7 @@ requires-dist = [
     { name = "gunicorn", specifier = ">=26.0.0" },
     { name = "psycopg2-binary", specifier = ">=2.9.12" },
     { name = "pyobs-auth", specifier = ">=2.1.0" },
-    { name = "pyobs-core", extras = ["full"], specifier = ">=2.37.1,<3" },
+    { name = "pyobs-core", extras = ["full"], specifier = ">=2.37.2,<3" },
     { name = "requests", specifier = ">=2.32.0" },
     { name = "unicorn", specifier = ">=2.1.4" },
     { name = "whitenoise", specifier = ">=6.8" },
