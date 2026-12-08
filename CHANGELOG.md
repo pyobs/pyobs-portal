@@ -9,6 +9,13 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+## [2.8.16] - 2026-12-08
+
+### Fixed
+
+- Keycloak admins got 403 on the user and project admin API: it checked `is_staff` instead of
+  `is_superuser`.
+
 ## [2.8.1] - 2026-11-27
 
 ### Fixed
