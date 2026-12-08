@@ -14,7 +14,7 @@ from django.utils import timezone
 from rest_framework import generics
 from rest_framework.exceptions import ValidationError
 from rest_framework.decorators import permission_classes, api_view
-from rest_framework.permissions import IsAuthenticated, IsAdminUser
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.db.models import Max
@@ -23,6 +23,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from . import archive, restrictions, schema
 from .filters import ObservationFilter
 from .models import Task, Observation, ObservationState, Project
+from .permissions import IsSuperUser
 from .serializers import (
     TaskSerializer,
     ObservationSerializer,
@@ -33,13 +34,13 @@ from .serializers import (
 log = logging.getLogger(__name__)
 
 
-@permission_classes([IsAdminUser])
+@permission_classes([IsSuperUser])
 class UserList(generics.ListCreateAPIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer
 
 
-@permission_classes([IsAdminUser])
+@permission_classes([IsSuperUser])
 class UserDetail(generics.RetrieveUpdateAPIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer
@@ -55,7 +56,7 @@ class ProjectList(generics.ListCreateAPIView):
     serializer_class = ProjectSerializer
 
     def get_permissions(self):
-        self.permission_classes = [IsAdminUser]
+        self.permission_classes = [IsSuperUser]
         if self.request.method == "GET":
             self.permission_classes = [IsAuthenticated]
         return super().get_permissions()
@@ -67,7 +68,7 @@ class ProjectList(generics.ListCreateAPIView):
         return queryset.distinct()
 
 
-@permission_classes([IsAdminUser])
+@permission_classes([IsSuperUser])
 class ProjectDetail(generics.RetrieveUpdateAPIView):
     queryset = Project.objects.all()
     serializer_class = ProjectSerializer
