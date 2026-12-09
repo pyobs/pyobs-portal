@@ -51,6 +51,15 @@ CORS_ALLOWED_ORIGINS = [
 # TLS-terminating proxy.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+# Serve the portal under a sub-path (e.g. URL_PREFIX=portal for https://host/portal/) instead of
+# at the root of its own (sub)domain. The reverse proxy must strip the prefix before forwarding;
+# Django then prepends it to every generated URL ({% url %}, redirects, relative STATIC_URL).
+# Empty (default) keeps the portal at the root, so moving back to a subdomain only needs this
+# variable unset.
+URL_PREFIX = os.environ.get("URL_PREFIX", "").strip("/")
+if URL_PREFIX:
+    FORCE_SCRIPT_NAME = "/" + URL_PREFIX
+
 # Django's SecurityMiddleware sends "Cross-Origin-Opener-Policy: same-origin" by
 # default, but browsers only honor COOP over HTTPS (or localhost) - served over
 # plain HTTP it's just a no-op that logs a console warning. Deployments that

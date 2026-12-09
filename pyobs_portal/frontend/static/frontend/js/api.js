@@ -6,7 +6,8 @@
  * getCsrfToken() is defined in base.html.
  */
 
-const API_BASE = "/api/";
+// BASE_URL is defined in base.html (the site root including any URL_PREFIX, with trailing slash).
+const API_BASE = BASE_URL + "api/";
 
 async function apiRequest(path, options = {}) {
   const opts = {

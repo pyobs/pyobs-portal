@@ -17,6 +17,13 @@ to ``pyobs_portal/local_settings.py`` for local overrides, or set the following 
 ``CSRF_TRUSTED_ORIGINS`` (default: ``http://localhost``)
     Comma-separated list of trusted origins.
 
+``URL_PREFIX`` (default: empty)
+    Serve the portal below a sub-path, e.g. ``portal`` for ``https://host/portal/``. The reverse
+    proxy must strip the prefix before forwarding (nginx: ``location /portal/ { proxy_pass
+    http://localhost:8097/; }``, with the trailing slash). Also use the prefixed URLs in
+    ``KEYCLOAK_REDIRECT_URI`` and ``KEYCLOAK_POST_LOGOUT_REDIRECT_URI``. Leave empty when the
+    portal has its own (sub)domain.
+
 ``CORS_ALLOWED_ORIGINS`` (default: empty)
     Comma-separated list of origins allowed to make cross-origin requests to the API.
 
