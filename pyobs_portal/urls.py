@@ -18,8 +18,15 @@ Including another URLconf
 from django.conf import settings
 from django.contrib import admin
 from django.urls import path, include
-from django.views.generic.base import RedirectView
+from django.http import HttpResponsePermanentRedirect
+from django.templatetags.static import static
 from rest_framework.authtoken import views
+
+
+def _favicon(request):
+    # static() includes the URL prefix (FORCE_SCRIPT_NAME), a literal "/static/..." would not.
+    return HttpResponsePermanentRedirect(static("img/favicon.ico"))
+
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -33,7 +40,7 @@ if settings.FRONTEND_ENABLED:
         # Browsers request this at the site root regardless of STATIC_URL; redirect rather than
         # duplicate static-serving machinery. Only present with the frontend app itself, since
         # that's what collects this icon into STATIC_ROOT.
-        path("favicon.ico", RedirectView.as_view(url="/static/img/favicon.ico", permanent=True)),
+        path("favicon.ico", _favicon),
         path("", include("pyobs_portal.frontend.urls")),
         path("accounts/keycloak/", include("pyobs_auth.urls")),
     ]

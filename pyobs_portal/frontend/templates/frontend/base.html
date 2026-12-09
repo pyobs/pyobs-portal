@@ -223,6 +223,10 @@
 <input type="file" id="import-task-file" accept=".yaml,.yml" style="display:none">
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<script>
+// Site root incl. any URL_PREFIX (trailing slash), for building URLs in JS.
+const BASE_URL = "{% url 'frontend:dashboard' %}";
+</script>
 <script src="{% static 'frontend/js/api.js' %}"></script>
 <script>
 function getCsrfToken() {
@@ -299,9 +303,9 @@ async function loadSidebarTasks() {
 
       byProject[code].sort((a, b) => a.id.localeCompare(b.id)).forEach(task => {
         const a = document.createElement('a');
-        a.href = `/tasks/${encodeURIComponent(task.id)}/`;
+        a.href = `${BASE_URL}tasks/${encodeURIComponent(task.id)}/`;
         a.className = 'sidebar-link d-flex align-items-center px-3 py-1';
-        if (currentPath === `/tasks/${encodeURIComponent(task.id)}/`) a.classList.add('active');
+        if (currentPath === `${BASE_URL}tasks/${encodeURIComponent(task.id)}/`) a.classList.add('active');
         a.style.fontSize = '0.8rem';
         a.textContent = task.name || task.id;
         a.addEventListener('click', () => {
@@ -326,7 +330,7 @@ document.getElementById('import-task-file').addEventListener('change', async (e)
     const text = await file.text();
     const data = jsyaml.load(text);
     sessionStorage.setItem('importTask', JSON.stringify(data));
-    window.location.href = '/tasks/new/';
+    window.location.href = BASE_URL + 'tasks/new/';
   } catch(err) {
     alert(`Import failed: ${err.message}`);
   }

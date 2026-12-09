@@ -215,7 +215,7 @@ function renderTimeline(projects, tasks, siteInfo, observations) {
         const id = props.item && typeof props.item === "object" ? props.item.id : props.item;
         const item = timelineItems.get(id);
         if (!item || !item.taskId) return;
-        window.location.href = `/tasks/${encodeURIComponent(item.taskId)}/`;
+        window.location.href = `${BASE_URL}tasks/${encodeURIComponent(item.taskId)}/`;
       });
     } else {
       const desiredIds = new Set(desiredItems.map((it) => it.id));

@@ -110,7 +110,7 @@ async function loadTasks(showInactive) {
             });
 
             tr.addEventListener("click", () => {
-              window.location.href = `/tasks/${encodeURIComponent(task.id)}/`;
+              window.location.href = `${BASE_URL}tasks/${encodeURIComponent(task.id)}/`;
             });
             tbody.appendChild(tr);
           });
