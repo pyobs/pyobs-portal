@@ -298,7 +298,7 @@ document.getElementById("btn-clone-cancel").addEventListener("click", () => {
 });
 document.getElementById("btn-clone-ok").addEventListener("click", () => {
   const newCode = cloneCodeInput.value.trim();
-  if (newCode) window.location.href = `/tasks/new/?clone={{ task_id|escapejs }}&code=${encodeURIComponent(newCode)}`;
+  if (newCode) window.location.href = `${BASE_URL}tasks/new/?clone={{ task_id|escapejs }}&code=${encodeURIComponent(newCode)}`;
 });
 cloneCodeInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") document.getElementById("btn-clone-ok").click();

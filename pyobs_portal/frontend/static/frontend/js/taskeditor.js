@@ -882,7 +882,7 @@ async function initTaskEditor(taskId) {
       els.saveStatus.className = "small ms-2 text-success";
       loadSidebarTasks();
       if (!taskId) {
-        window.location.href = `/tasks/${encodeURIComponent(payload.id)}/`;
+        window.location.href = `${BASE_URL}tasks/${encodeURIComponent(payload.id)}/`;
       }
     } catch (e) {
       els.saveStatus.textContent = `✗ ${e.message}`;
