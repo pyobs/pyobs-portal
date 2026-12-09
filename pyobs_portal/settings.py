@@ -53,7 +53,7 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Serve the portal under a sub-path (e.g. URL_PREFIX=portal for https://host/portal/) instead of
 # at the root of its own (sub)domain. The reverse proxy must strip the prefix before forwarding;
-# Django then prepends it to every generated URL ({% url %}, redirects, relative STATIC_URL).
+# Django then prepends it to every generated URL ({% url %}, redirects); STATIC_URL is set below.
 # Empty (default) keeps the portal at the root, so moving back to a subdomain only needs this
 # variable unset.
 URL_PREFIX = os.environ.get("URL_PREFIX", "").strip("/")
@@ -271,7 +271,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 
-STATIC_URL = "static/"
+# Absolute with a prefix: under gunicorn the script prefix is only set per request, but the static
+# files storage reads STATIC_URL once at startup, so a relative "static/" would end up unprefixed.
+STATIC_URL = f"/{URL_PREFIX}/static/" if URL_PREFIX else "static/"
 STATIC_ROOT = os.environ.get("STATIC_ROOT", os.path.join(BASE_DIR, "static"))
 
 STORAGES = {
