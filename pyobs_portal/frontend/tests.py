@@ -1,3 +1,6 @@
+import os
+import subprocess
+import sys
 from unittest import skipUnless
 
 from django.conf import settings
@@ -31,3 +34,27 @@ class UrlPrefixTests(SimpleTestCase):
             response = self.client.get("/favicon.ico")
         self.assertEqual(response.status_code, 301)
         self.assertEqual(response["Location"], "/portal/static/img/favicon.ico")
+
+
+class UrlPrefixSettingsTests(SimpleTestCase):
+    """STATIC_URL must carry the prefix itself: under gunicorn the storage reads it before any
+    request has set the script prefix, so a relative value would stay unprefixed."""
+
+    def _static_url(self, prefix: str) -> str:
+        code = "from django.conf import settings; print(settings.STATIC_URL)"
+        env = {
+            **os.environ,
+            "DJANGO_SETTINGS_MODULE": "pyobs_portal.settings",
+            "URL_PREFIX": prefix,
+            "ENABLE_FRONTEND": "1",
+        }
+        result = subprocess.run(
+            [sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True, cwd=settings.BASE_DIR
+        )
+        return result.stdout.strip().splitlines()[-1]
+
+    def test_static_url_has_prefix(self) -> None:
+        self.assertEqual(self._static_url("portal"), "/portal/static/")
+
+    def test_static_url_without_prefix(self) -> None:
+        self.assertEqual(self._static_url(""), "/static/")
