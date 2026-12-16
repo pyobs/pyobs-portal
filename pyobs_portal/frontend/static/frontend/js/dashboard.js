@@ -68,10 +68,10 @@ function nightWindow(siteInfo) {
     solarNoon = times.solarNoon;
   }
 
-  // Tomorrow's solar noon as window end
-  const tomorrow = new Date(now.getTime() + 24 * 3600e3);
-  times = SunCalc.getTimes(tomorrow, lat, lon);
-  const nextSolarNoon = times.solarNoon;
+  // Next solar noon after window start as window end (relative to start, not now,
+  // otherwise the window spans 48h when now is before today's solar noon)
+  const nextDay = new Date(solarNoon.getTime() + 24 * 3600e3);
+  const nextSolarNoon = SunCalc.getTimes(nextDay, lat, lon).solarNoon;
 
   return { start: solarNoon, end: nextSolarNoon };
 }
