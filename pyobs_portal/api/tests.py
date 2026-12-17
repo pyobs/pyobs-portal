@@ -908,6 +908,22 @@ class ScriptTreePolymorphicTests(SimpleTestCase):
             for cls in candidates:
                 self.assertFalse(inspect.isabstract(cls), cls)
 
+    def test_archive_candidates_registered(self):
+        entry = self.tree["$polymorphic"]["pyobs.robotic.utils.archive.archive.Archive"]
+        classes = {c["class"] for c in entry["candidates"]}
+        self.assertIn("pyobs.robotic.utils.archive.pyobs_archive.PyobsArchive", classes)
+        self.assertIn("pyobs.robotic.utils.archive.local_archive.LocalArchive", classes)
+        pyobs_archive = next(c for c in entry["candidates"] if c["title"] == "PyobsArchive")
+        self.assertIn("url", pyobs_archive["schema"]["properties"])
+        self.assertIn("token", pyobs_archive["schema"]["properties"])
+
+    def test_nested_archive_field_in_provider_candidate_is_polymorphic(self):
+        entry = self.tree["$polymorphic"][schema_module._fqcn(schema_module.SkyflatPriorities)]
+        cand = next(c for c in entry["candidates"] if c["title"] == "ArchiveSkyflatPriorities")
+        marker = cand["schema"]["properties"]["archive"]["x-pyobs-polymorphic"]
+        self.assertEqual(marker["base"], "pyobs.robotic.utils.archive.archive.Archive")
+        self.assertIn(marker["base"], self.tree["$polymorphic"])
+
     def test_script_candidates_reference_tree_by_path_not_duplicated_schema(self):
         script_entry = self.tree["$polymorphic"]["pyobs.robotic.scripts.script.Script"]
         classes = {c["class"] for c in script_entry["candidates"]}
@@ -926,14 +942,25 @@ class ScriptTreePolymorphicTests(SimpleTestCase):
         # SkyflatPriorities candidates override __module__ to a path that doesn't
         # exist (see test_polymorphic_registry_has_no_abstract_candidates), so
         # dispatch-by-class-string is broken for them independent of this change.
-        # ArchiveSkyflatPriorities.archive is itself an unannotated polymorphic
-        # field (onto `Archive`, out of this PR's scope) -- skipped here.
         samples = {
             "StellarExposureTimeProvider": {"camera": "cam1"},
             "SkyFlatsStaticPointing": {},
             "ConstSkyflatPriorities": {"priorities": {}},
+            "ArchiveSkyflatPriorities": {
+                "site": "s",
+                "instrument": "i",
+                "filter_names": ["f"],
+                "binnings": [1],
+                "archive": {
+                    "class": "pyobs.robotic.utils.archive.pyobs_archive.PyobsArchive",
+                    "url": "https://archive.example.com/",
+                    "token": "x",
+                }
+            },
+            "PyobsArchive": {"url": "https://archive.example.com/", "token": "x"},
+            "LocalArchive": {"root": "/tmp"},
         }
-        skipped = {"ArchiveSkyflatPriorities"}
+        skipped: set[str] = set()
         seen = set()
         for base, package in schema_module._PROVIDER_SCAN_PACKAGES.items():
             candidates, _ = schema_module._scan_concrete_subclasses(package, base)
