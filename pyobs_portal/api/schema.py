@@ -16,6 +16,7 @@ import pyobs.robotic.scheduler.constraints as constraints_module
 import pyobs.robotic.scheduler.merits as merits_module
 import pyobs.robotic.scheduler.targets as targets_module
 import pyobs.robotic.scripts as scripts_module
+import pyobs.robotic.utils.archive as archive_module
 import pyobs.robotic.utils.exptime as exptime_module
 import pyobs.robotic.utils.skyflats.pointing as skyflats_pointing_module
 import pyobs.robotic.utils.skyflats.priorities as skyflats_priorities_module
@@ -26,6 +27,7 @@ from pyobs.robotic.scheduler.merits.merit import Merit
 from pyobs.robotic.scheduler.targets.target import Target
 from pyobs.robotic.scheduler.targets.picker.picker import Picker
 from pyobs.robotic.scripts.script import Script
+from pyobs.robotic.utils.archive import Archive
 from pyobs.robotic.utils.exptime import ExposureTimeProvider
 from pyobs.robotic.utils.skyflats.pointing import SkyFlatsBasePointing
 from pyobs.robotic.utils.skyflats.priorities import SkyflatPriorities
@@ -54,6 +56,7 @@ _PROVIDER_SCAN_PACKAGES: dict[type[PolymorphicBaseModel], ModuleType] = {
     ExposureTimeProvider: exptime_module,
     SkyFlatsBasePointing: skyflats_pointing_module,
     SkyflatPriorities: skyflats_priorities_module,
+    Archive: archive_module,
 }
 
 # Observatory-specific extension packages are discovered by naming convention, not
@@ -476,11 +479,11 @@ def _polymorphic_registry(tree: dict[str, Any]) -> tuple[dict[str, Any], dict[st
             s = _schema_for(cls)
             if s is None:
                 continue
-            # Not annotated recursively: candidate schemas can nest their own
-            # polymorphic fields (e.g. ArchiveSkyflatPriorities.archive) whose
-            # base isn't itself registered here. Marking those would leave the
-            # frontend an x-pyobs-polymorphic reference it can't resolve, so
-            # such fields render as plain nested objects instead, same as today.
+            # Candidate schemas can nest their own polymorphic fields (e.g.
+            # ArchiveSkyflatPriorities.archive). Every such base must be
+            # registered in _PROVIDER_SCAN_PACKAGES, otherwise the frontend gets
+            # an x-pyobs-polymorphic reference it can't resolve.
+            _annotate_polymorphic(s, cls)
             candidates.append({"class": _fqcn(cls), "title": cls.__name__, "schema": s})
         registry[_fqcn(base)] = {"candidates": candidates}
 
