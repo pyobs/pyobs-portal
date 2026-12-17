@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
@@ -2963,7 +2963,7 @@ wheels = [
 
 [[package]]
 name = "pyobs-core"
-version = "2.43.0"
+version = "2.43.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -2982,9 +2982,9 @@ dependencies = [
     { name = "slixmpp" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b8/43/a7249dc87207a1d5760b0e0b5d5ef84fc98119805b32f9f27daffb57a6ee/pyobs_core-2.43.0.tar.gz", hash = "sha256:4e85f3cbf028f9c1681abdf9290acd3812639c7f24b7783fdf0e98c470a1a0f3", size = 528459, upload-time = "2026-12-17T11:59:55.951Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1b/2e/8bea21fdb296f6d3c8bac5a8d1c2ea588fba91cc6ba3910cbae1941d5d92/pyobs_core-2.43.1.tar.gz", hash = "sha256:234af0efea2262598579ecd85d86a386d9c785e35ccc10c1b520c6ea3e1478cb", size = 528730, upload-time = "2026-12-17T21:57:16.88Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/dc/da/8edb8182124e5d0c9ea941f5eba2766290d3778ef01b9da5443371a6c6b3/pyobs_core-2.43.0-py3-none-any.whl", hash = "sha256:d3893537bd28f2ed58654a4c8059ee8e1584066709511afd4d80ae0bd9120c7f", size = 781761, upload-time = "2026-12-17T11:59:54.526Z" },
+    { url = "https://files.pythonhosted.org/packages/56/38/942a38072446dfe751e224493033e8c216d3dafeb1d0d3281fb571b04da8/pyobs_core-2.43.1-py3-none-any.whl", hash = "sha256:ef9217a7e86652fc60e9d49627b2e2d063d318a780a22512fd49c9271d82ca88", size = 782039, upload-time = "2026-12-17T21:57:14.941Z" },
 ]
 
 [package.optional-dependencies]
@@ -3017,7 +3017,7 @@ full = [
 
 [[package]]
 name = "pyobs-portal"
-version = "2.8.26"
+version = "2.8.27"
 source = { editable = "." }
 dependencies = [
     { name = "apscheduler" },
@@ -3061,7 +3061,7 @@ requires-dist = [
     { name = "gunicorn", specifier = ">=26.0.0" },
     { name = "psycopg2-binary", specifier = ">=2.9.12" },
     { name = "pyobs-auth", specifier = ">=2.1.0" },
-    { name = "pyobs-core", extras = ["full"], specifier = ">=2.43.0,<3" },
+    { name = "pyobs-core", extras = ["full"], specifier = ">=2.43.1,<3" },
     { name = "requests", specifier = ">=2.32.0" },
     { name = "unicorn", specifier = ">=2.1.4" },
     { name = "whitenoise", specifier = ">=6.8" },
@@ -3545,8 +3545,8 @@ name = "secretstorage"
 version = "3.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cryptography", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
-    { name = "jeepney", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "cryptography" },
+    { name = "jeepney" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/1c/03/e834bcd866f2f8a49a85eaff47340affa3bfa391ee9912a952a1faa68c7b/secretstorage-3.5.0.tar.gz", hash = "sha256:f04b8e4689cbce351744d5537bf6b1329c6fc68f91fa666f60a380edddcd11be", size = 19884, upload-time = "2025-11-23T19:02:53.191Z" }
 wheels = [
@@ -3558,7 +3558,7 @@ name = "sep"
 version = "1.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "numpy", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "numpy" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/a5/34/14537815638e3878209ad14aa51099a5ec73aca7ef517ad49b2b85072241/sep-1.4.1.tar.gz", hash = "sha256:a0c8324ab66ee716080472cb212e4303e6c3e33b0d43763075b20d4cab793b25", size = 569714, upload-time = "2025-02-18T15:01:17.517Z" }
 wheels = [
