@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from django.conf import settings
@@ -48,3 +49,28 @@ def check_restricted_constraints(app_configs: Any = None, **kwargs: Any) -> list
                     )
                 )
     return messages
+
+
+SITEID_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,8}[a-z0-9])?$")
+
+
+@register()
+def check_siteid(app_configs: Any = None, **kwargs: Any) -> list[Any]:
+    """SITEID is the optional prefix of generated task codes (issue #250)."""
+    siteid = getattr(settings, "SITEID", "")
+    if not siteid:
+        return [
+            Warning(
+                "SITEID is not set: generated task codes have no site prefix (<project>-NNN).",
+                id="api.W002",
+            )
+        ]
+    if not SITEID_RE.match(siteid):
+        return [
+            Error(
+                f"SITEID {siteid!r} is invalid: use 1 to 10 lowercase letters, digits or '-', "
+                "not starting or ending with '-'.",
+                id="api.E005",
+            )
+        ]
+    return []

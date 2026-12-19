@@ -9,6 +9,22 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+### Added
+
+- Task codes are generated when left empty (#250): `<site>-<project>-NNN`, e.g. `monetn-pceb-001`,
+  or `<project>-NNN` without the new optional `SITEID` setting (same value as the FITS `SITEID`;
+  system check `api.W002` warns when unset, `api.E005` rejects an invalid value). Numbers come from
+  `Project.task_counter`, are never reused and stop at 999 per project (400 afterwards); a superuser
+  can reset the counter in the admin. Restricted users always get a generated code, a submitted one
+  is ignored. Unrestricted users and superusers can still enter any code.
+
+### Changed
+
+- `Task.code` is now at most 30 characters (was 10), matching pyobs-archive's `REQNUM`. The
+  migration changes the primary key column and its foreign keys, so back up the database first.
+- Changing the code of an existing task through PUT/PATCH returns 400. Before, it silently inserted
+  a copy of the task under the new code.
+
 ## [2.8.16] - 2026-12-08
 
 ### Fixed

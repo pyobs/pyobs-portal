@@ -27,6 +27,13 @@ class Project(models.Model):
     # (priority, public, ...) is covered; a pure membership change to an otherwise-unchanged
     # project is not reflected here.
     updated_at = models.DateTimeField(auto_now=True)
+    # Last number used for a generated task code (issue #250). Only ever grows, so numbers are not
+    # reused after a task is deleted. Bumped with a queryset update(), which leaves updated_at alone.
+    task_counter = models.PositiveIntegerField(
+        default=0,
+        validators=[MaxValueValidator(999)],
+        help_text="Last number used for a generated task code; at most 999. Reset to reuse numbers.",
+    )
 
     class Meta:
         ordering = ["code"]
@@ -42,7 +49,8 @@ class Project(models.Model):
 
 
 class Task(models.Model):
-    code = models.CharField(max_length=10, primary_key=True)
+    # 30 = pyobs-archive Frame.REQNUM; <siteid>-<project>-NNN is at most 26 characters.
+    code = models.CharField(max_length=30, primary_key=True)
     name = models.CharField(max_length=30)
     project = models.ForeignKey(Project, related_name="tasks", on_delete=models.CASCADE)
     duration = models.FloatField()

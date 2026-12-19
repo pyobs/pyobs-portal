@@ -67,7 +67,8 @@ Introspection and helpers
     Estimate a script's duration in seconds.
 
 ``GET`` ``/api/site/``
-    Observatory location (``SITE_LATITUDE``/``SITE_LONGITUDE``/``SITE_ELEVATION``), default
+    Observatory location (``SITE_LATITUDE``/``SITE_LONGITUDE``/``SITE_ELEVATION``), ``site_id``
+    (``SITEID``, empty if unset), default
     constraints/merits and ``restrictions``: ``null`` for unrestricted users, otherwise
     ``{"global_constraints", "constraint_rules", "merit_rules", "max_priority"}``.
 
