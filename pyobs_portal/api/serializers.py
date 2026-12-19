@@ -1,4 +1,5 @@
 import inspect
+import math
 import re
 
 from django.conf import settings
@@ -14,8 +15,9 @@ import pyobs.robotic.scheduler.targets as _targets_module
 from pyobs.robotic.scheduler.targets.target import Target as _TargetModel
 
 from . import archive
+from .allocation import usage_for_project
 from .restrictions import check_task, is_restricted
-from .models import Task, Observation, Merit, Constraint, Project, Target
+from .models import Allocation, Task, Observation, Merit, Constraint, Project, Target
 
 
 def _target_type_to_class() -> dict[str, str]:
@@ -113,12 +115,60 @@ class ObservationSerializer(serializers.ModelSerializer):
         return archive.archive_url(obs)
 
 
+_UNSET = object()
+
+
 class ProjectSerializer(serializers.ModelSerializer):
     users = serializers.SlugRelatedField(many=True, slug_field="username", queryset=User.objects.all())
+    # Maximum observing time in hours, null = unlimited (issue #251). Read back together with the
+    # computed used_hours and exhausted in to_representation(). Pass a {code: Usage} dict as
+    # context["usage"] to avoid one usage query per project in lists.
+    allocation_hours = serializers.FloatField(allow_null=True, required=False, min_value=0, write_only=True)
 
     class Meta:
         model = Project
         fields = "__all__"
+
+    def validate_allocation_hours(self, value):
+        if value is not None and not math.isfinite(value):
+            raise ValidationError("Must be a finite number.")
+        return value
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        usage = (self.context.get("usage") or {}).get(instance.pk)
+        hours, used, exhausted = usage if usage is not None else usage_for_project(instance)
+        data.update(allocation_hours=hours, used_hours=round(used, 2), exhausted=exhausted)
+        return data
+
+    def create(self, validated_data):
+        hours = validated_data.pop("allocation_hours", _UNSET)
+        with transaction.atomic():
+            project = super().create(validated_data)
+            self._set_allocation(project, hours)
+        return project
+
+    def update(self, instance, validated_data):
+        hours = validated_data.pop("allocation_hours", _UNSET)
+        with transaction.atomic():
+            project = super().update(instance, validated_data)
+            self._set_allocation(project, hours)
+        return project
+
+    @staticmethod
+    def _set_allocation(project: Project, hours) -> None:
+        """Upsert or delete the project's allocation without period (signals bump the marker)."""
+        if hours is _UNSET:
+            return
+        total = Allocation.objects.filter(project=project, period_start__isnull=True, period_end__isnull=True)
+        if hours is None:
+            for allocation in total:
+                allocation.delete()
+            return
+        allocation = total.first() or Allocation(project=project)
+        if allocation.pk is None or allocation.hours != hours:
+            allocation.hours = hours
+            allocation.save()
 
 
 class TargetSerializer(serializers.ModelSerializer):

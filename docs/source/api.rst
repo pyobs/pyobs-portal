@@ -13,14 +13,19 @@ Core resources
 
 ``GET``/``POST`` ``/api/projects/``, ``GET``/``PATCH`` ``/api/projects/<code>/``
     List projects (resolved per user: public + memberships) / create (admin only); projects carry
-    a ``public`` flag.
+    a ``public`` flag. Time allocation (issue #251): ``allocation_hours`` is the maximum observing
+    time in hours (``null`` = unlimited, writable by admins), ``used_hours`` the slot time
+    (``end - start``) of completed, aborted, failed and running observations (running ones up to now,
+    at most up to their ETA), ``exhausted`` whether the allocation is used up. Deleting a task deletes its observations and
+    gives their time back.
 
 ``GET``/``POST`` ``/api/projects/<code>/tasks/``
     List/create tasks for an accessible project.
 
 ``GET`` ``/api/tasks/``, ``GET``/``PUT``/``PATCH`` ``/api/tasks/<code>/``
     List tasks (filtered to accessible projects: public + memberships) / retrieve / update
-    (``PATCH`` for partial updates).
+    (``PATCH`` for partial updates). Only active tasks unless ``?all=true``. ``?schedulable=true``
+    is the scheduler's request: active tasks only, without tasks of exhausted projects.
 
 ``GET``/``POST`` ``/api/observations/``, ``GET``/``PATCH`` ``/api/observations/<id>/``
     List (filtered to accessible projects; includes ``archive_url`` when ``ARCHIVE_URL`` is set) /

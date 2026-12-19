@@ -1,6 +1,6 @@
 # Project allocation: maximum observing time with hard stop
 
-Status: proposed, design decisions taken from the issue (no go-ahead to implement yet, nothing implemented)
+Status: implemented, unreleased (one PR); deploy only after pyobs-core#1200 is on every site
 Repos: pyobs-portal (this plan), pyobs-core (pyobs/pyobs-core#1200: `schedulable=true` and `extra="ignore"` when validating portal payloads, see correction 4)
 Issue: [pyobs/pyobs-portal#251](https://github.com/pyobs/pyobs-portal/issues/251)
 Date: 2026-12-19
@@ -108,7 +108,7 @@ Triggers:
 |---|---|
 | `post_save` on `Observation` when `state` is in `COUNTED` | Start (`in_progress`) and terminal writes from the mastermind. Cheap: skip when the project has no allocation row. |
 | `post_save` / `post_delete` on `Allocation` | Allocation created, raised, lowered, removed. Always bump `Project.updated_at` on save too (issue: an allocation edit is a project edit), not only on a flip. |
-| `post_delete` on `Observation` | Task delete cascade and admin deletes can lower usage (correction 5). |
+| `post_delete` on `Task` | Task delete cascade can lower usage (correction 5). Implemented on `Task`, not `Observation`: a receiver on `Observation` would stop Django from fast-deleting in `delete_old_observations`. Single observations deleted in the Django admin are picked up by the periodic sync. |
 | Periodic `sync_allocations` Celery task, every 5 min in `task_scheduler.py` | Usage crossing the limit during an observation, and the crashed-mastermind case (correction 3). Loops over projects with an allocation row. |
 
 - Signal handlers run inside the request transaction. Use `transaction.on_commit` only if a test shows a problem with the bulk POST; plain inline is simpler and matches the existing `signals.py` style.
@@ -233,8 +233,8 @@ Steps 1 to 6 are backend only and can be reviewed without the UI.
 ## Open questions (with recommendations)
 
 1. **Time zone of period boundaries.** Recommend UTC `DateTimeField`s (the whole DB is UTC already, `USE_TZ = True`), not dates. A "semester 2027A" is then entered as explicit UTC instants, e.g. noon UTC so it never splits a night in Europe.
-2. **Periods now or later.** The model has the fields; the API and admin accept only period-less rows for now. Recommend keeping it that way until semesters are actually needed, then add the period UI and a rule for "no current period" (recommend: no current row means unlimited, unless a period-less row exists).
-3. **Who sees usage.** Recommend everyone who can see the project (members and, for public projects, all users), read only. Superusers edit. Same as the issue's "superusers only" for edits.
-4. **Deleting tasks returns time.** Cascade delete of a task removes its counted observations. Recommend accepting this for now (tasks are rarely deleted, deactivation is the normal path) and documenting it. The alternative, protecting counted observations (`on_delete=PROTECT` or snapshotting usage), is a bigger change.
+2. ~~Periods now or later.~~ Decided 2026-12-19: period-less allocations only for now. The model has the fields; the API and admin accept only period-less rows for now. Recommend keeping it that way until semesters are actually needed, then add the period UI and a rule for "no current period" (recommend: no current row means unlimited, unless a period-less row exists).
+3. ~~Who sees usage.~~ Decided 2026-12-19: everyone who can see the project (members and, for public projects, all users), read only. Only superusers edit allocations.
+4. ~~Deleting tasks returns time.~~ Decided 2026-12-19: accepted. Cascade delete of a task removes its counted observations. Accepted for now (tasks are rarely deleted, deactivation is the normal path) and documented in the API docs. The alternative, protecting counted observations (`on_delete=PROTECT` or snapshotting usage), is a bigger change.
 5. ~~Opt-in `?usage=true` vs. fields always on.~~ Decided 2026-12-19: fields always on, pyobs-core validates portal payloads with `extra="ignore"` per call (correction 4). Tracked in pyobs/pyobs-core#1200 together with `schedulable=true`.
 6. **Hub mode.** Per-site allocation needs a site on `Observation`, which does not exist. Recommend deferring the `site` column on `Allocation` until observations carry a site, instead of adding an unused column now.

@@ -90,5 +90,5 @@ migration + serializer changes needed here).
   per-project time allocation (hours) with a hard stop: usage derived from observation slot times,
   exhausted projects left out of `/api/tasks/?schedulable=true` and their pending observations
   canceled, usage fields on `/api/projects/`, marker bump on every flip. Needs pyobs-core with
-  `schedulable=true` and `extra="ignore"` released first. **proposed** (#251; Repos: pyobs-core,
+  `schedulable=true` and `extra="ignore"` released first. **implemented, unreleased** (#251; Repos: pyobs-core,
   pyobs-portal; pyobs-core#1200)

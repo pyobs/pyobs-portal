@@ -74,7 +74,7 @@ class SettingsTests(SimpleTestCase):
         with patch.object(task_scheduler, "BlockingScheduler") as factory:
             task_scheduler.run()
         scheduler = factory.return_value
-        self.assertEqual(scheduler.add_job.call_count, 2)
+        self.assertEqual(scheduler.add_job.call_count, 3)  # incl. sync_allocations (issue #251)
         scheduler.start.assert_called_once()
 
 

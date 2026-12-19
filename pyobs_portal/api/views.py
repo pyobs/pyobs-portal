@@ -20,7 +20,7 @@ from rest_framework.views import APIView
 from django.db.models import Max
 from django_filters.rest_framework import DjangoFilterBackend
 
-from . import archive, restrictions, schema
+from . import allocation, archive, restrictions, schema
 from .filters import ObservationFilter
 from .models import Task, Observation, ObservationState, Project
 from .permissions import IsSuperUser
@@ -67,6 +67,15 @@ class ProjectList(generics.ListCreateAPIView):
             queryset = queryset.filter(accessible_projects_q(self.request.user))
         return queryset.distinct()
 
+    def list(self, request, *args, **kwargs):
+        # Same as ListAPIView.list(), but computes the usage of all listed projects at once.
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        projects = page if page is not None else list(queryset)
+        context = {**self.get_serializer_context(), "usage": allocation.usage_by_project(projects)}
+        data = self.get_serializer_class()(projects, many=True, context=context).data
+        return self.get_paginated_response(data) if page is not None else Response(data)
+
 
 @permission_classes([IsSuperUser])
 class ProjectDetail(generics.RetrieveUpdateAPIView):
@@ -105,8 +114,13 @@ class TaskList(generics.ListAPIView):
             queryset = queryset.filter(
                 Q(project__public=True) | Q(project__users__in=[self.request.user])
             )
-        if self.request.query_params.get("all") != "true":
+        schedulable = self.request.query_params.get("schedulable") == "true"
+        if schedulable or self.request.query_params.get("all") != "true":
             queryset = queryset.filter(active=True)
+        if schedulable:
+            # Requested by pyobs-core's scheduler only: the web UI keeps seeing exhausted tasks
+            # on the plain endpoint (issue #251).
+            queryset = queryset.exclude(project__in=allocation.exhausted_project_codes())
         return queryset.distinct()
 
 

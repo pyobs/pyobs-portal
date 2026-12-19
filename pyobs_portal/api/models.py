@@ -48,6 +48,44 @@ class Project(models.Model):
         return f"{self.name} ({self.code})"
 
 
+class Allocation(models.Model):
+    """Maximum observing time for a project (issue #251). No row means unlimited.
+
+    Only rows without a period are created for now; the period fields are there so semesters can
+    be added later without a schema change. Usage is always computed from the observations
+    (`allocation.py`), never stored here.
+    """
+
+    project = models.ForeignKey(Project, related_name="allocations", on_delete=models.CASCADE)
+    hours = models.FloatField(validators=[validate_finite, MinValueValidator(0)])
+    period_start = models.DateTimeField(null=True, blank=True, help_text="UTC, inclusive.")
+    period_end = models.DateTimeField(null=True, blank=True, help_text="UTC, exclusive.")
+    # Last exhausted state that sync_exhaustion() acted on, so it can tell when the state flips.
+    # Not the source of truth: `exhausted` is always derived live from hours and usage.
+    exhausted_at = models.DateTimeField(null=True, blank=True, editable=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["project", "period_start"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project"],
+                condition=models.Q(period_start__isnull=True, period_end__isnull=True),
+                name="allocation_one_total_per_project",
+            ),
+            models.CheckConstraint(condition=models.Q(hours__gte=0), name="allocation_hours_positive"),
+            models.CheckConstraint(
+                condition=models.Q(period_start__isnull=True)
+                | models.Q(period_end__isnull=True)
+                | models.Q(period_start__lt=models.F("period_end")),
+                name="allocation_period_order",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.project.code}: {self.hours} h"
+
+
 class Task(models.Model):
     # 30 = pyobs-archive Frame.REQNUM; <siteid>-<project>-NNN is at most 26 characters.
     code = models.CharField(max_length=30, primary_key=True)

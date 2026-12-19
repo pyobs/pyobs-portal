@@ -673,6 +673,20 @@ async function initTaskEditor(taskId) {
     els.project.appendChild(o);
   });
 
+  // Issue #251: warn when the project's time allocation is used up. Saving stays allowed.
+  const projectsByCode = Object.fromEntries(projects.map((p) => [p.code, p]));
+  const exhaustedNotice = document.createElement("div");
+  exhaustedNotice.className = "form-text text-danger d-none";
+  els.project.insertAdjacentElement("afterend", exhaustedNotice);
+  const updateExhaustedNotice = () => {
+    const project = projectsByCode[els.project.value];
+    exhaustedNotice.classList.toggle("d-none", !(project && project.exhausted));
+    exhaustedNotice.textContent = project
+      ? `Time allocation of this project is used up (${formatAllocation(project)}), its tasks are not scheduled.`
+      : "";
+  };
+  els.project.addEventListener("change", updateExhaustedNotice);
+
   let task = null;
   if (taskId) {
     task = await apiRequest(`tasks/${encodeURIComponent(taskId)}/`);
@@ -715,6 +729,8 @@ async function initTaskEditor(taskId) {
     els.code.disabled = false;
     els.project.value = task.project;
   }
+
+  updateExhaustedNotice();
 
   // Restricted users (issue #198): show the global limits and bounds up front.
   const restr = siteConfig.restrictions;
