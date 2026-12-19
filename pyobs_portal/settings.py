@@ -292,6 +292,10 @@ SITE_ELEVATION = (
     float(os.environ["SITE_ELEVATION"]) if os.environ.get("SITE_ELEVATION") else None
 )
 
+# Optional site identifier (same value as the FITS SITEID, lowercase). Prefix of generated task codes,
+# <SITEID>-<project>-NNN (issue #250). Not SITE_ID, which is Django's sites framework setting.
+SITEID = os.environ.get("SITEID", "").strip()
+
 # pyobs-archive integration (issue #82): ARCHIVE_URL is used to build a link from each
 # completed/aborted/failed observation straight to its frames in the archive's own UI - pure
 # string formatting, no archive call. ARCHIVE_TOKEN additionally backs a small on-demand

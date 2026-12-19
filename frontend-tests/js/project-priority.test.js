@@ -1,14 +1,16 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 const source = readFileSync("pyobs_portal/frontend/static/frontend/js/admin_projects.js", "utf8");
+const api = readFileSync("pyobs_portal/frontend/static/frontend/js/api.js", "utf8");
+const { formatAllocation, exhaustedBadge } = new Function("BASE_URL", `${api}\nreturn {formatAllocation, exhaustedBadge};`)("/");
 let request;
 beforeEach(async () => {
   const template = readFileSync("pyobs_portal/frontend/templates/frontend/admin_projects.html", "utf8");
   document.body.innerHTML = template;
   request = vi.fn().mockResolvedValue({});
-  new Function("apiList", "apiRequest", source)(vi.fn().mockResolvedValue([
-    { code: "P", name: "Project", priority: 1, users: [] },
-  ]), request);
+  new Function("apiList", "apiRequest", "formatAllocation", "exhaustedBadge", source)(vi.fn().mockResolvedValue([
+    { code: "P", name: "Project", priority: 1, users: [], allocation_hours: null, used_hours: 0, exhausted: false },
+  ]), request, formatAllocation, exhaustedBadge);
   await vi.waitFor(() => expect(document.querySelector('#projects-table input[type="number"]')).not.toBeNull());
 });
 it("rejects invalid dynamic edits and preserves zero", async () => {

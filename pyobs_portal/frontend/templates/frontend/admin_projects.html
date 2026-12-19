@@ -22,7 +22,11 @@
         <label class="form-label small text-secondary mb-1">Priority</label>
         <input type="number" step="any" min="0" max="9999" required class="form-control form-control-sm" id="new-priority" value="1">
       </div>
-      <div class="col-12 col-md-3">
+      <div class="col-12 col-md-1">
+        <label class="form-label small text-secondary mb-1">Allocation (h)</label>
+        <input type="number" step="any" min="0" class="form-control form-control-sm" id="new-allocation" placeholder="unlimited">
+      </div>
+      <div class="col-12 col-md-2">
         <label class="form-label small text-secondary mb-1">Users (comma-separated usernames)</label>
         <input type="text" class="form-control form-control-sm" id="new-users">
       </div>
@@ -46,13 +50,15 @@
           <th class="ps-3">Code</th>
           <th>Name</th>
           <th>Priority</th>
+          <th>Allocation (h)</th>
+          <th>Used</th>
           <th>Users</th>
           <th>Public</th>
           <th></th>
         </tr>
       </thead>
       <tbody id="projects-table">
-        <tr><td colspan="6" class="text-muted">Loading…</td></tr>
+        <tr><td colspan="8" class="text-muted">Loading…</td></tr>
       </tbody>
     </table>
   </div>

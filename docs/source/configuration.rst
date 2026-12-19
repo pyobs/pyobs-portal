@@ -51,6 +51,12 @@ to ``pyobs_portal/local_settings.py`` for local overrides, or set the following 
 ``SITE_LATITUDE``, ``SITE_LONGITUDE``, ``SITE_ELEVATION`` (no default — set these)
     Observatory location in decimal degrees / metres.
 
+``SITEID`` (default: empty)
+    Site identifier, same value as the FITS ``SITEID``: 1 to 10 lowercase letters, digits or ``-``,
+    not starting or ending with ``-``. Prefix of generated task codes, see :ref:`task-codes`. Not
+    ``SITE_ID``, which is Django's sites framework setting. Unset: codes have no site prefix and
+    ``manage.py check`` shows warning ``api.W002``.
+
 ``DEFAULT_CONSTRAINTS``, ``DEFAULT_MERITS`` (default: ``[]``)
     JSON array of constraint/merit objects pre-filled on new tasks in the frontend.
 
@@ -106,6 +112,23 @@ to ``pyobs_portal/local_settings.py`` for local overrides, or set the following 
     <https://github.com/pyobs/pyobs-web-admin>`_ instance, queried at ``{WEBADMIN_URL}/api/modules/classes/``
     to back the script builder's module-name dropdowns (see :doc:`architecture`). Unset leaves
     those fields as plain text input.
+
+
+.. _task-codes:
+
+Task codes
+----------
+
+A task's code is its primary key (at most 30 characters). When a task is created with an empty code,
+the portal generates ``<SITEID>-<project>-NNN``, e.g. ``monetn-pceb-001`` (lowercase; without
+``SITEID``: ``pceb-001``). The number comes from ``Project.task_counter``: it only grows, so numbers
+are not reused after a task is deleted, and numbers already taken by manually chosen codes are
+skipped. At most 999 codes are generated per project, after that creating a task without a code
+returns 400. A superuser can reset ``task_counter`` in the Django admin.
+
+Unrestricted users and superusers can still choose any code. Restricted users always get a generated
+code, a submitted one is ignored. The code of an existing task cannot be changed (PUT/PATCH with a
+different ``id`` returns 400).
 
 
 Restricted users

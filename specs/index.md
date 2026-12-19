@@ -80,3 +80,15 @@ migration + serializer changes needed here).
   `TaskSerializer.validate`, the schema endpoints and the task editor; removes
   `SolarElevationConstraint.direction` in pyobs-core first. **implemented, unreleased** (#198; Repos:
   pyobs-core, pyobs-portal; related #197, pyobs-core#1126)
+
+- [plans/2026-12-19-auto-task-code.md](plans/2026-12-19-auto-task-code.md) —
+  generate `<site>-<project>-NNN` (site prefix only if the optional `SITEID` is set) when a task's code is empty (per-project
+  counter, `Task.code` widened to 30), restricted users always get a generated code, code fixed on
+  update. **implemented, unreleased** (#250; Repos: pyobs-portal)
+
+- [plans/2026-12-19-project-allocation.md](plans/2026-12-19-project-allocation.md) —
+  per-project time allocation (hours) with a hard stop: usage derived from observation slot times,
+  exhausted projects left out of `/api/tasks/?schedulable=true` and their pending observations
+  canceled, usage fields on `/api/projects/`, marker bump on every flip. Needs pyobs-core with
+  `schedulable=true` and `extra="ignore"` released first. **implemented, unreleased** (#251; Repos: pyobs-core,
+  pyobs-portal; pyobs-core#1200)
