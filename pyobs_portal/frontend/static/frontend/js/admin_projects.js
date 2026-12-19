@@ -1,6 +1,11 @@
+/** Allocation input value for the API: empty means unlimited (null). */
+function allocationHours(input) {
+  return input.value === "" ? null : Number(input.value);
+}
+
 async function loadProjects() {
   const tbody = document.getElementById("projects-table");
-  tbody.innerHTML = '<tr><td colspan="6" class="text-muted">Loading…</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="8" class="text-muted">Loading…</td></tr>';
   try {
     const projects = await apiList("projects/");
     tbody.innerHTML = "";
@@ -32,6 +37,23 @@ async function loadProjects() {
       priorityTd.appendChild(priorityInput);
       tr.appendChild(priorityTd);
 
+      const allocationTd = document.createElement("td");
+      const allocationInput = document.createElement("input");
+      allocationInput.type = "number";
+      allocationInput.step = "any";
+      allocationInput.min = "0";
+      allocationInput.placeholder = "unlimited";
+      allocationInput.className = "form-control form-control-sm";
+      allocationInput.value = project.allocation_hours ?? "";
+      allocationTd.appendChild(allocationInput);
+      tr.appendChild(allocationTd);
+
+      const usedTd = document.createElement("td");
+      usedTd.className = "text-nowrap";
+      usedTd.textContent = formatAllocation(project);
+      usedTd.insertAdjacentHTML("beforeend", exhaustedBadge(project));
+      tr.appendChild(usedTd);
+
       const usersTd = document.createElement("td");
       const usersInput = document.createElement("input");
       usersInput.type = "text";
@@ -56,11 +78,12 @@ async function loadProjects() {
       statusSpan.className = "small ms-2";
 
       saveBtn.addEventListener("click", async () => {
-        if (!priorityInput.reportValidity()) return;
+        if (!priorityInput.reportValidity() || !allocationInput.reportValidity()) return;
         const payload = {
           code: project.code,
           name: nameInput.value,
           priority: Number(priorityInput.value),
+          allocation_hours: allocationHours(allocationInput),
           public: publicInput.checked,
           users: usersInput.value
             .split(",")
@@ -70,7 +93,11 @@ async function loadProjects() {
         statusSpan.textContent = "Saving…";
         statusSpan.className = "small ms-2 text-secondary";
         try {
-          await apiRequest(`projects/${encodeURIComponent(project.code)}/`, { method: "PATCH", body: payload });
+          const saved = await apiRequest(`projects/${encodeURIComponent(project.code)}/`, { method: "PATCH", body: payload });
+          if (saved) {
+            usedTd.textContent = formatAllocation(saved);
+            usedTd.insertAdjacentHTML("beforeend", exhaustedBadge(saved));
+          }
           statusSpan.textContent = "✓ Saved";
           statusSpan.className = "small ms-2 text-success";
         } catch (e) {
@@ -86,17 +113,19 @@ async function loadProjects() {
       tbody.appendChild(tr);
     });
   } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="6" class="text-danger">${e.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="text-danger">${e.message}</td></tr>`;
   }
 }
 
 document.getElementById("btn-add-project").addEventListener("click", async () => {
   const status = document.getElementById("new-project-status");
-  if (!document.getElementById("new-priority").reportValidity()) return;
+  const allocationInput = document.getElementById("new-allocation");
+  if (!document.getElementById("new-priority").reportValidity() || !allocationInput.reportValidity()) return;
   const payload = {
     code: document.getElementById("new-code").value,
     name: document.getElementById("new-name").value,
     priority: Number(document.getElementById("new-priority").value),
+    allocation_hours: allocationHours(allocationInput),
     public: document.getElementById("new-public").checked,
     users: document
       .getElementById("new-users")
@@ -116,6 +145,7 @@ document.getElementById("btn-add-project").addEventListener("click", async () =>
     document.getElementById("new-code").value = "";
     document.getElementById("new-name").value = "";
     document.getElementById("new-priority").value = "1";
+    allocationInput.value = "";
     document.getElementById("new-public").checked = false;
     document.getElementById("new-users").value = "";
     status.textContent = "✓ Added";

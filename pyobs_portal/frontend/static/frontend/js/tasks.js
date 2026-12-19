@@ -47,6 +47,11 @@ async function loadTasks(showInactive) {
         const header = document.createElement("div");
         header.className = "card-header";
         header.textContent = project ? `${project.name} (${project.code})` : code;
+        // Exhausted projects stay listed, they are only left out of scheduling (issue #251).
+        if (project && project.exhausted) {
+          header.insertAdjacentHTML("beforeend", exhaustedBadge(project));
+          header.lastElementChild.textContent = "allocation used up, not scheduled";
+        }
         card.appendChild(header);
 
         const body = document.createElement("div");

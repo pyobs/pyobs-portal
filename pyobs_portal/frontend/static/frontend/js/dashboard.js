@@ -258,18 +258,20 @@ function renderTimeline(projects, tasks, siteInfo, observations) {
 }
 
 function renderProjects(projects) {
-  const key = JSON.stringify(projects.map((p) => [p.code, p.name, p.priority]));
+  const key = JSON.stringify(projects.map((p) => [p.code, p.name, p.priority, formatAllocation(p), p.exhausted]));
   if (key === lastProjectsKey) return;
   lastProjectsKey = key;
 
   const tbody = document.getElementById("projects-table");
   tbody.innerHTML = "";
   if (!projects.length) {
-    tbody.innerHTML = '<tr><td colspan="3" class="text-muted">No projects.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" class="text-muted">No projects.</td></tr>';
   } else {
     projects.forEach((p) => {
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td>${p.code}</td><td>${p.name}</td><td>${p.priority}</td>`;
+      tr.innerHTML = `<td>${p.code}</td><td>${p.name}</td><td>${p.priority}</td><td class="text-nowrap"></td>`;
+      tr.lastElementChild.textContent = formatAllocation(p);
+      tr.lastElementChild.insertAdjacentHTML("beforeend", exhaustedBadge(p));
       tbody.appendChild(tr);
     });
   }

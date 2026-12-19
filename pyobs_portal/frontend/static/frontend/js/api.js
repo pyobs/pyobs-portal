@@ -62,3 +62,21 @@ async function apiList(path, params = {}) {
   }
   return results;
 }
+
+/**
+ * Project time allocation as text (issue #251): "12.3 / 40 h", "12.3 h" when unlimited, or "" when
+ * the project carries no usage fields.
+ */
+function formatAllocation(project) {
+  if (!project || project.used_hours === undefined || project.used_hours === null) return "";
+  const used = Number(project.used_hours).toFixed(1);
+  if (project.allocation_hours === null || project.allocation_hours === undefined) return `${used} h`;
+  return `${used} / ${Number(project.allocation_hours)} h`;
+}
+
+/** Badge for an exhausted project, empty string otherwise. */
+function exhaustedBadge(project) {
+  return project && project.exhausted
+    ? '<span class="badge text-bg-danger ms-2" title="Time allocation used up, tasks are not scheduled">exhausted</span>'
+    : "";
+}
