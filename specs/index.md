@@ -80,3 +80,8 @@ migration + serializer changes needed here).
   `TaskSerializer.validate`, the schema endpoints and the task editor; removes
   `SolarElevationConstraint.direction` in pyobs-core first. **implemented, unreleased** (#198; Repos:
   pyobs-core, pyobs-portal; related #197, pyobs-core#1126)
+
+- [plans/2026-12-19-auto-task-code.md](plans/2026-12-19-auto-task-code.md) —
+  generate `<site>-<project>-NNN` when a task's code is empty (`SITEID` setting, per-project
+  counter, `Task.code` widened to 30), restricted users always get a generated code, code fixed on
+  update. **proposed, decisions made** (#250; Repos: pyobs-portal)
