@@ -3,9 +3,24 @@ from django.contrib import admin
 from .models import *
 
 
+class AllocationInline(admin.TabularInline):
+    model = Allocation
+    fields = ["hours", "exhausted_at"]
+    readonly_fields = ["exhausted_at"]
+    extra = 0
+    max_num = 1  # one total per project until periods are supported (issue #251)
+
+
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
-    list_display = ["code", "name", "priority", "public"]
+    list_display = ["code", "name", "priority", "public", "usage"]
+    inlines = [AllocationInline]
+
+    @admin.display(description="Used / allocated (h)")
+    def usage(self, obj: Project) -> str:
+        from .allocation import format_usage, usage_for_project
+
+        return format_usage(*usage_for_project(obj))
 
 
 @admin.register(Task)
