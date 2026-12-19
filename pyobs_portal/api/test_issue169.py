@@ -345,9 +345,13 @@ class PriorityMigrationTests(TransactionTestCase):
             project_model.objects.filter(pk="LEGACY").update(priority=0)
             task_model.objects.filter(pk="LEGACY").update(priority=9999)
             MigrationExecutor(connection).migrate(after)
+            # Later migrations add columns the current models need.
+            latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
+            MigrationExecutor(connection).migrate(latest)
             self.assertEqual(Project.objects.get(pk="LEGACY").priority, 0)
             self.assertEqual(Task.objects.get(pk="LEGACY").priority, 9999)
         finally:
             project_model.objects.filter(pk="LEGACY").update(priority=0)
             task_model.objects.filter(pk="LEGACY").update(priority=1)
             MigrationExecutor(connection).migrate(after)
+            MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())

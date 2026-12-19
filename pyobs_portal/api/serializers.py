@@ -1,7 +1,11 @@
 import inspect
+import re
 
+from django.conf import settings
 from django.contrib.auth.models import User
+from django.db import IntegrityError, transaction
 from rest_framework import serializers
+from rest_framework.validators import UniqueValidator
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from astropy.coordinates import Angle
 import astropy.units as u
@@ -161,7 +165,41 @@ class TargetSerializer(serializers.ModelSerializer):
         return data
 
 
+MAX_GENERATED_TASKS = 999
+
+
+def _next_task_code(project: Project) -> str:
+    """Next free generated code, <SITEID>-<project>-NNN (issue #250).
+
+    Must run inside a transaction: the project row is locked while the counter is bumped. The counter
+    only grows, so numbers are not reused after a delete; numbers already taken by manual codes are
+    skipped. A queryset update() is used on purpose, it leaves Project.updated_at (and with it the
+    last-task-update marker pyobs-core polls) alone.
+    """
+    locked = Project.objects.select_for_update().get(pk=project.pk)
+    prefix = f"{settings.SITEID}-" if settings.SITEID else ""
+    prefix += re.sub(r"[^a-z0-9-]", "-", project.code.lower()) + "-"
+    n = locked.task_counter
+    while True:
+        n += 1
+        if n > MAX_GENERATED_TASKS:
+            raise ValidationError(
+                {"project": [f"Limit of {MAX_GENERATED_TASKS} generated task codes reached for project {project.code}."]}
+            )
+        code = f"{prefix}{n:03d}"
+        if not Task.objects.filter(pk=code).exists():
+            break
+    Project.objects.filter(pk=project.pk).update(task_counter=n)
+    return code
+
+
 class TaskSerializer(serializers.ModelSerializer):
+    code = serializers.CharField(
+        max_length=30,
+        required=False,
+        allow_blank=True,
+        validators=[UniqueValidator(queryset=Task.objects.all())],
+    )
     constraints = ConstraintSerializer(many=True)
     merits = MeritSerializer(many=True)
     target = TargetSerializer(allow_null=True)
@@ -176,6 +214,18 @@ class TaskSerializer(serializers.ModelSerializer):
             del data["class"]
         if "id" in data:
             data["code"] = data.pop("id")
+        if "code" in data:
+            if self.instance is not None:
+                # The code is the primary key: changing it would insert a copy of the task.
+                if str(data["code"]).strip() != self.instance.pk:
+                    raise ValidationError({"id": ["The task code cannot be changed."]})
+                del data["code"]
+            else:
+                request = self.context.get("request")
+                if request is not None and is_restricted(request.user):
+                    # Restricted users never choose a code; checked here so that the uniqueness
+                    # validator does not see the ignored value.
+                    del data["code"]
         return super().to_internal_value(data)
 
     def to_representation(self, instance):
@@ -235,12 +285,32 @@ class TaskSerializer(serializers.ModelSerializer):
         merits_data = validated_data.pop("merits")
         constraints_data = validated_data.pop("constraints")
         target_data = validated_data.pop("target", None)
-        task = Task.objects.create(**validated_data)
-        self._create_constraints(task, constraints_data)
-        self._create_merits(task, merits_data)
-        if target_data:
-            self._create_target(task, target_data)
+        code = validated_data.pop("code", "")
+        with transaction.atomic():
+            task = self._insert_task(code, validated_data)
+            self._create_constraints(task, constraints_data)
+            self._create_merits(task, merits_data)
+            if target_data:
+                self._create_target(task, target_data)
         return task
+
+    @staticmethod
+    def _insert_task(code: str, validated_data) -> Task:
+        """Insert with the given code, or with a generated one if it is empty."""
+        if code:
+            try:
+                with transaction.atomic():
+                    return Task.objects.create(code=code, **validated_data)
+            except IntegrityError:
+                raise ValidationError({"id": ["task with this code already exists."]})
+        # Another request may take the generated code between check and insert: retry.
+        for _ in range(5):
+            try:
+                with transaction.atomic():
+                    return Task.objects.create(code=_next_task_code(validated_data["project"]), **validated_data)
+            except IntegrityError:
+                continue
+        raise ValidationError({"id": ["Could not generate a unique task code, try again."]})
 
     def update(self, task: Task, validated_data):
         merits_data = validated_data.pop("merits", None)
