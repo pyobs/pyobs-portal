@@ -17,6 +17,15 @@ Entries for releases before this file existed were generated from commit subject
   `Project.task_counter`, are never reused and stop at 999 per project (400 afterwards); a superuser
   can reset the counter in the admin. Restricted users always get a generated code, a submitted one
   is ignored. Unrestricted users and superusers can still enter any code.
+- Project time allocation with a hard stop (#251). Superusers set a maximum observing time in hours
+  per project (`allocation_hours` on `/api/projects/`, empty = unlimited). Used time is the slot
+  time of completed, aborted, failed and running observations. When it reaches the allocation, the
+  project's pending observations are canceled and its tasks are left out of the new
+  `/api/tasks/?schedulable=true`; raising the allocation makes them schedulable again. Projects
+  carry `allocation_hours`, `used_hours` and `exhausted`; the admin panel, dashboard, task list and
+  task editor show them. A new periodic task `sync_allocations` runs every 5 minutes.
+  **Requires pyobs-core with pyobs-core#1200 on every site before deploying**: older cores reject
+  the new project fields and stop polling tasks.
 
 ### Changed
 

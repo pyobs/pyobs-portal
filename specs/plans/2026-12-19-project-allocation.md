@@ -1,6 +1,6 @@
 # Project allocation: maximum observing time with hard stop
 
-Status: proposed, design decisions taken from the issue (no go-ahead to implement yet, nothing implemented)
+Status: implemented, unreleased (one PR); deploy only after pyobs-core#1200 is on every site
 Repos: pyobs-portal (this plan), pyobs-core (pyobs/pyobs-core#1200: `schedulable=true` and `extra="ignore"` when validating portal payloads, see correction 4)
 Issue: [pyobs/pyobs-portal#251](https://github.com/pyobs/pyobs-portal/issues/251)
 Date: 2026-12-19
@@ -108,7 +108,7 @@ Triggers:
 |---|---|
 | `post_save` on `Observation` when `state` is in `COUNTED` | Start (`in_progress`) and terminal writes from the mastermind. Cheap: skip when the project has no allocation row. |
 | `post_save` / `post_delete` on `Allocation` | Allocation created, raised, lowered, removed. Always bump `Project.updated_at` on save too (issue: an allocation edit is a project edit), not only on a flip. |
-| `post_delete` on `Observation` | Task delete cascade and admin deletes can lower usage (correction 5). |
+| `post_delete` on `Task` | Task delete cascade can lower usage (correction 5). Implemented on `Task`, not `Observation`: a receiver on `Observation` would stop Django from fast-deleting in `delete_old_observations`. Single observations deleted in the Django admin are picked up by the periodic sync. |
 | Periodic `sync_allocations` Celery task, every 5 min in `task_scheduler.py` | Usage crossing the limit during an observation, and the crashed-mastermind case (correction 3). Loops over projects with an allocation row. |
 
 - Signal handlers run inside the request transaction. Use `transaction.on_commit` only if a test shows a problem with the bulk POST; plain inline is simpler and matches the existing `signals.py` style.

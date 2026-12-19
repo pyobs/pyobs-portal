@@ -60,7 +60,10 @@ The same task as live-validated YAML:
   adds missing global constraints as locked cards ("global limit", no remove button), bounds
   inputs to the allowed range, requires a target and lists rejected fields above the form.
 - **Admin panel** — superusers can manage users (including password changes) and projects at
-  ``/admin-panel/``.
+  ``/admin-panel/``, including each project's time allocation in hours (empty = unlimited).
+- **Time allocation** — the dashboard shows used / allocated hours per project. Projects whose
+  allocation is used up get an "exhausted" badge in the task list and a warning in the task
+  editor; their tasks stay editable but are not scheduled.
 
 All data is fetched client-side from the same ``/api/`` endpoints (see :doc:`api`) that
 `pyobs-task-editor <https://github.com/pyobs/pyobs-task-editor>`_ uses.
