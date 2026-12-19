@@ -16,7 +16,8 @@ Core resources
     a ``public`` flag. Time allocation (issue #251): ``allocation_hours`` is the maximum observing
     time in hours (``null`` = unlimited, writable by admins), ``used_hours`` the slot time
     (``end - start``) of completed, aborted, failed and running observations (running ones up to now,
-    at most up to their ETA), ``exhausted`` whether the allocation is used up.
+    at most up to their ETA), ``exhausted`` whether the allocation is used up. Deleting a task deletes its observations and
+    gives their time back.
 
 ``GET``/``POST`` ``/api/projects/<code>/tasks/``
     List/create tasks for an accessible project.
