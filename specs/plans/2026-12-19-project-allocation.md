@@ -1,7 +1,7 @@
 # Project allocation: maximum observing time with hard stop
 
 Status: proposed, design decisions taken from the issue (no go-ahead to implement yet, nothing implemented)
-Repos: pyobs-portal (this plan), pyobs-core (pyobs/pyobs-core#1200: `schedulable=true` and `extra="ignore"` on the portal-facing models, see correction 4)
+Repos: pyobs-portal (this plan), pyobs-core (pyobs/pyobs-core#1200: `schedulable=true` and `extra="ignore"` when validating portal payloads, see correction 4)
 Issue: [pyobs/pyobs-portal#251](https://github.com/pyobs/pyobs-portal/issues/251)
 Date: 2026-12-19
 Baseline: pyobs-portal `develop`, latest migration `0014_task_code_30_project_task_counter.py`
@@ -13,7 +13,7 @@ Draft written from the issue and a read-only pass over the portal and pyobs-core
 1. **"Raising the allocation is a project edit and bumps it anyway" is wrong for the chosen model.** The issue picks a separate `Allocation` table. Saving an `Allocation` row does not save the `Project` row, so `Project.updated_at` (`auto_now`, `api/models.py:29`) does not move and neither does `/api/last_task_update/`. The allocation write path must bump the project explicitly (step 4).
 2. **Edge detection on the observation write misses most flips.** The issue says terminal-state writes should bump the project "when the exhausted state flips". But `in_progress` already counts `min(now, end) - start`, so usage crosses the limit while the observation runs, not at the write. The terminal write sets `end = now` (pyobs-core `modules/robotic/mastermind.py:325,334`), which leaves usage almost unchanged. A before/after comparison around that write sees "exhausted" on both sides and never bumps. Fix: remember the last synced state per project (`Allocation.exhausted_at`) and compare against that (step 3).
 3. **A crashed mastermind never writes again.** An observation stuck in `in_progress` keeps counting up to its ETA, so the project can become exhausted with no write at all. A periodic sweep is needed next to `mark_window_expired` (`pyobs_portal/task_scheduler.py`).
-4. **Adding fields to `/api/projects/` breaks every pyobs-core poll.** pyobs-core's `Project` (`pyobs/robotic/task.py:158`) inherits `extra="forbid"` from `pyobs/utils/serialization.py:28`, and `PortalTaskArchive._get_projects` validates every row. A new `used_hours` field would raise a `ValidationError` on every poll (same footgun as `updated_at` in `2026-09-01-last-task-update-marker-includes-projects.md`). Decided fix: pyobs-core's portal-facing models (`Task`, `Project`, `Observation`) switch to `extra="ignore"`, as `pyobs/robotic/instruments.py:19` (`_ForwardCompatibleModel`) already does for the same reason. Core then declares only the fields it uses, and once a site runs that core, the portal can add fields without breaking it. Rejected: opt-in `?usage=true` (the API grows a second shape per feature, and core's models drift from the payload) and round-tripping the fields in core (more core code, the existing "carried only so `forbid` accepts it" fields such as `Project.updated_at` show where that leads). Scripts and module configs keep `forbid`, where it catches typos. Ignored fields never reach the model, and `_update()` compares `model_dump()` (`taskarchive.py:139`, verified), so `used_hours` changing on every observation does not fire `on_tasks_changed`.
+4. **Adding fields to `/api/projects/` breaks every pyobs-core poll.** pyobs-core's `Project` (`pyobs/robotic/task.py:158`) inherits `extra="forbid"` from `pyobs/utils/serialization.py:28`, and `PortalTaskArchive._get_projects` validates every row. A new `used_hours` field would raise a `ValidationError` on every poll (same footgun as `updated_at` in `2026-09-01-last-task-update-marker-includes-projects.md`). Decided fix: pyobs-core's portal archives validate portal payloads with `extra="ignore"`, passed per call through one helper (`validate_portal_payload`, used by `PortalTaskArchive` and `PortalObservationArchive`), not set on the `Task`/`Project`/`Observation` classes. Per call because `YamlTaskArchive` validates hand-written task files into the same `Task` class and should keep `forbid` there, and because the runtime argument also reaches nested models (`Target`, `Constraint`, `Merit`), which a class-level setting would not. `pyobs/robotic/instruments.py:19` (`_ForwardCompatibleModel`) solves the same problem at class level, where no other reader shares the models. Core then declares only the fields it uses, and once a site runs that core, the portal can add fields without breaking it. Rejected: opt-in `?usage=true` (the API grows a second shape per feature, and core's models drift from the payload) and round-tripping the fields in core (more core code, the existing "carried only so `forbid` accepts it" fields such as `Project.updated_at` show where that leads). Task YAML files, scripts and module configs keep `forbid`, where it catches typos. Ignored fields never reach the model, and `_update()` compares `model_dump()` (`taskarchive.py:139`, verified), so `used_hours` changing on every observation does not fire `on_tasks_changed`.
 5. **Deleting a task lowers usage.** `Observation.task` is `on_delete=CASCADE` (`api/models.py:100`). Deleting a task (or an observation in the Django admin) removes counted observations and can un-exhaust a project. `delete_old_observations` (`api/tasks.py:22`) only deletes `canceled`/`window_expired`, which are not counted, so it is safe. See open question 4.
 
 ## Verified facts
@@ -136,7 +136,7 @@ Triggers:
   - `used_hours`: float, rounded to 0.01.
   - `exhausted`: bool.
 - `allocation_hours` is writable on POST/PATCH (superusers only, already enforced by the views). It upserts or deletes the period-less `Allocation` row in `ProjectSerializer.create()`/`update()`. `null` deletes the row.
-- Breaks pyobs-core releases that still use `extra="forbid"` on `Project` (correction 4). Ship only after the sites run a core with `extra="ignore"` (Rollout).
+- Breaks pyobs-core releases that still validate portal payloads with `extra="forbid"` (correction 4). Ship only after the sites run a core with #1200 (Rollout).
 - The list uses `usage_by_project()` once per request, not per row (pass the dict via context).
 - Read access: anyone who can see the project sees its usage (open question 3).
 
@@ -188,6 +188,7 @@ API:
 
 17. `/api/tasks/?schedulable=true` omits tasks of exhausted projects, plain `/api/tasks/` still lists them.
 18. `?schedulable=true&all=true` still omits inactive tasks.
+18a. With more than one page, the `next` link of `?schedulable=true` keeps the parameter (pyobs-core follows `next` unchanged).
 19. `/api/projects/` and `/api/projects/<code>/` return the three fields.
 20. List query count does not grow with the number of projects (`assertNumQueries`).
 21. Non-superuser PATCH of `allocation_hours` returns 403. Negative and non-finite values return 400.
@@ -200,7 +201,7 @@ Model/migration:
 
 ## Rollout
 
-1. Release pyobs-core with `schedulable=true` (#1200) and `extra="ignore"` on `Task`, `Project`, `Observation`. Both are safe against the current portal (an unknown query parameter is ignored by DRF, and `ignore` accepts today's payloads).
+1. Release pyobs-core with #1200 (`schedulable=true` and `extra="ignore"` for portal payloads). Both are safe against the current portal (an unknown query parameter is ignored by DRF, and `ignore` accepts today's payloads).
 2. Upgrade all sites.
 3. Only then ship the portal. The new project fields would make every poll of a core still on `forbid` fail, so this order is required, not optional.
 4. Set allocations on projects.
@@ -235,5 +236,5 @@ Steps 1 to 6 are backend only and can be reviewed without the UI.
 2. **Periods now or later.** The model has the fields; the API and admin accept only period-less rows for now. Recommend keeping it that way until semesters are actually needed, then add the period UI and a rule for "no current period" (recommend: no current row means unlimited, unless a period-less row exists).
 3. **Who sees usage.** Recommend everyone who can see the project (members and, for public projects, all users), read only. Superusers edit. Same as the issue's "superusers only" for edits.
 4. **Deleting tasks returns time.** Cascade delete of a task removes its counted observations. Recommend accepting this for now (tasks are rarely deleted, deactivation is the normal path) and documenting it. The alternative, protecting counted observations (`on_delete=PROTECT` or snapshotting usage), is a bigger change.
-5. ~~Opt-in `?usage=true` vs. fields always on.~~ Decided 2026-12-19: fields always on, pyobs-core switches its portal-facing models to `extra="ignore"` (correction 4). Tracked in pyobs/pyobs-core#1200 together with `schedulable=true`.
+5. ~~Opt-in `?usage=true` vs. fields always on.~~ Decided 2026-12-19: fields always on, pyobs-core validates portal payloads with `extra="ignore"` per call (correction 4). Tracked in pyobs/pyobs-core#1200 together with `schedulable=true`.
 6. **Hub mode.** Per-site allocation needs a site on `Observation`, which does not exist. Recommend deferring the `site` column on `Allocation` until observations carry a site, instead of adding an unused column now.
