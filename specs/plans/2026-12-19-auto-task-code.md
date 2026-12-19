@@ -1,6 +1,6 @@
 # Auto-generate task code when left empty
 
-Status: proposed, design decisions made (no go-ahead to implement yet, nothing implemented)
+Status: implemented, unreleased (PR for #250)
 Repos: pyobs-portal
 Issue: [pyobs/pyobs-portal#250](https://github.com/pyobs/pyobs-portal/issues/250)
 Date: 2026-12-19
