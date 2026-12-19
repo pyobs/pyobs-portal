@@ -35,13 +35,13 @@ Draft written by an Opus subagent from the issue and a read-only pass over the c
 - Migration is one AlterField plus one AddField. On PostgreSQL, Django retypes the FK columns (`api_constraint.task_id`, `api_merit.task_id`, `api_target.task_id`, `api_observation.task_id`) and recreates the FK constraints. On SQLite the tables are rebuilt.
 - Inferred, not verified: widening a varchar takes an ACCESS EXCLUSIVE lock but needs no rewrite. Run `sqlmigrate api 0014` and rehearse on a dump of the real database before deploying.
 
-### 2. `SITEID` setting and system check
+### 2. Optional `SITEID` setting and system check
 
 - `settings.py`: `SITEID = os.environ.get("SITEID", "").strip()` next to the `SITE_*` block (`settings.py:285`). `local_settings` can override.
-- `api/checks.py`: new check, Error `api.E004` if empty, `api.E005` if not matching `^[a-z0-9-]{1,10}$` or if it starts or ends with `-`.
+- `api/checks.py`: new check. If `SITEID` is set: Error `api.E005` if not matching `^[a-z0-9-]{1,10}$` or if it starts or ends with `-`. If unset: Warning `api.W002` ("codes are generated without a site prefix").
 - Add `site_id` to the `/api/site/` response for the frontend placeholder.
-- Update `.env.example`, `docs/source/configuration.rst`, `docs/source/api.rst`, `CHANGELOG.md`, and set `SITEID: test` in both CI workflows.
-- Decided: Error level. It stops `runserver`, `migrate` and the tests on every deployment without the variable. Breaking upgrade, must be in the CHANGELOG.
+- Update `.env.example`, `docs/source/configuration.rst`, `docs/source/api.rst`, `CHANGELOG.md`. CI needs no new variable.
+- Decided: `SITEID` is optional, so the upgrade is not breaking. Unset gives the format `<project>-NNN` (today's behaviour for existing deployments, only the generation is new). Not generating at all when unset was rejected: restricted users cannot enter a code and would be locked out of creating tasks.
 
 ### 3. Generation (`api/serializers.py`, helper `generate_task_code(project)`)
 
@@ -49,7 +49,7 @@ Draft written by an Opus subagent from the issue and a read-only pass over the c
 with transaction.atomic():
     p = Project.objects.select_for_update().get(pk=project.pk)
     n = p.task_counter
-    prefix = f"{settings.SITEID}-{slug(project.code)}-"
+    prefix = (f"{settings.SITEID}-" if settings.SITEID else "") + f"{slug(project.code)}-"
     while True:
         n += 1
         code = f"{prefix}{n:03d}"
@@ -81,7 +81,7 @@ with transaction.atomic():
 
 ### 5. Frontend (`taskeditor.js`, `task_detail.html`, `docs/source/frontend.rst`)
 
-- New task: code optional, placeholder `auto (<site_id>-<project>-NNN)`, updated when the project dropdown changes.
+- New task: code optional, placeholder `auto (<site_id>-<project>-NNN)`, or `auto (<project>-NNN)` when `site_id` is empty, updated when the project dropdown changes.
 - Restricted users (`siteConfig.restrictions` set): hide the field or show it disabled ("assigned on save"), send no `id`. Cosmetic only, the server enforces it.
 - Save: redirect using the POST response (`created.id`), not the submitted code (~947).
 - Clone: allow an empty code (remove the `if (newCode)` guard), hide the code input for restricted users.
@@ -105,13 +105,14 @@ Add an entry to `specs/index.md`.
 9. Invalid payload (e.g. bad merit) leaves the counter unchanged.
 10. IntegrityError retry: patch the exists check to return False once for a taken code, confirm the retry yields the next number.
 11. Concurrency: `TransactionTestCase`, `skipUnless(connection.vendor == "postgresql")`, two threads, distinct codes. SQLite relies on test 10.
-12. System check: empty, uppercase, over 10 chars, invalid chars, leading `-` give E004 or E005. `monetn` gives nothing.
+12. System check: uppercase, over 10 chars, invalid chars, leading `-` give E005. `monetn` gives nothing. Empty gives W002 only.
+12b. With `SITEID` empty, a generated code is `pceb-001`.
 13. A 30 character manual code saves, and an Observation on that task works.
 14. Vitest only if payload logic moves into a helper (e.g. `buildTaskPayload` omitting `id` when empty or restricted), otherwise skip.
 
 ## Risks
 
-- Required `SITEID` breaks upgrades without it, and CI fails until it is set.
+- Sites that add `SITEID` later get mixed formats (`pceb-001` and `monetn-pceb-001`). Old codes stay valid.
 - PK migration on production PostgreSQL drops and recreates FK constraints and locks tables. Rehearse on a dump.
 - The 999 limit counts deleted tasks too (numbers are never reused). Reset via `task_counter` in the admin.
 - Hub mode: the site prefix only gives cross-site uniqueness if each `SITEID` is unique. Manual codes are not namespaced.
@@ -119,10 +120,10 @@ Add an entry to `specs/index.md`.
 
 ## Decisions (Tim, 2026-12-19)
 
-- Site is part of the code: `<site>-<project>-NNN`.
+- Site is part of the code: `<site>-<project>-NNN` when `SITEID` is set.
 - The setting is called `SITEID` (not `SITE_ID`, which is Django's sites framework setting), matching the FITS `SITEID` and pyobs-archive. API field in `/api/site/` is `site_id`.
 - At most 999 generated tasks per project: generation returns 400 at the limit.
-- `SITEID` check is an Error (`api.E004`, `api.E005`), not a Warning.
+- `SITEID` is optional. Set: `<site>-<project>-NNN` and an Error check on an invalid value (`api.E005`). Unset: `<project>-NNN` and a Warning (`api.W002`). This replaces the earlier decision of a required setting with an Error.
 - `Project.task_counter` stays editable in the admin, so a superuser can reset it (drop `editable=False`).
 - A changed code on update returns 400.
 
