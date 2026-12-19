@@ -4,7 +4,7 @@ Status: proposed, design decisions taken from the issue (no go-ahead to implemen
 Repos: pyobs-portal (this plan), pyobs-core (pyobs/pyobs-core#1200: `schedulable=true` and `extra="ignore"` on the portal-facing models, see correction 4)
 Issue: [pyobs/pyobs-portal#251](https://github.com/pyobs/pyobs-portal/issues/251)
 Date: 2026-12-19
-Baseline: pyobs-portal `develop`, latest migration `0013_strip_solar_elevation_direction.py`
+Baseline: pyobs-portal `develop`, latest migration `0014_task_code_30_project_task_counter.py`
 
 Draft written from the issue and a read-only pass over the portal and pyobs-core code. "Verified" means read in the code, not run.
 
@@ -33,7 +33,7 @@ Draft written from the issue and a read-only pass over the portal and pyobs-core
 
 ## Design
 
-### 1. Model and migration (`api/models.py`, new `api/migrations/00NN_allocation.py`)
+### 1. Model and migration (`api/models.py`, new `api/migrations/0015_allocation.py`)
 
 ```python
 class Allocation(models.Model):
@@ -51,7 +51,7 @@ class Allocation(models.Model):
 - No row means unlimited (the issue's "null"). `hours = 0` means "no time", exhausted immediately.
 - No `site` field yet. Hub mode needs a site on `Observation` first, which does not exist. Adding a nullable `site` later is an additive migration.
 - For now only period-less rows are created (serializer and admin reject periods, see open question 2). The usage code already filters by `start` in `[period_start, period_end)` when a period is set, so semesters need no rework.
-- Migration number: `0014` if this lands before `2026-12-19-auto-task-code.md` (which also plans `0014`), else `0015`. Pure `CreateModel`, no data migration.
+- Migration `0015`, after the auto task code migration `0014`. Pure `CreateModel`, no data migration.
 
 ### 2. Usage computation (new `api/allocation.py`)
 
