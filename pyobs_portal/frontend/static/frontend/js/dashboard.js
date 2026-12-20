@@ -21,7 +21,7 @@ let timelineGroupCount = 0;
 let lastProjectsKey = null;
 let pollInFlight = false;
 
-// null = tonight (rolls over at local noon), else a time inside the past night being shown.
+// null = tonight (rolls over at sunrise), else a time inside the other night being shown.
 let selectedNight = null;
 let dashboardData = null; // projects, tasks and site info of the last successful load
 
@@ -77,6 +77,16 @@ function nightWindow(siteInfo, now = new Date()) {
   const nextSolarNoon = SunCalc.getTimes(nextDay, lat, lon).solarNoon;
 
   return { start: solarNoon, end: nextSolarNoon };
+}
+
+/** The current or coming night: after sunrise, the window moves on to the next one. */
+function tonightWindow(siteInfo) {
+  const night = nightWindow(siteInfo);
+  // Without a location there is no sunrise, so the night rolls over at noon
+  if (!siteInfo || siteInfo.latitude == null || siteInfo.longitude == null) return night;
+  const { sunrise } = SunCalc.getTimes(night.end, siteInfo.latitude, siteInfo.longitude);
+  if (!(new Date() > sunrise)) return night;
+  return nightWindow(siteInfo, new Date(night.end.getTime() + 12 * 3600e3));
 }
 
 /** Return vis-timeline background items representing day/night bands. */
@@ -283,15 +293,17 @@ function renderProjects(projects) {
   }
 }
 
-/** The night being shown, and whether it is a past one. */
+/** The night being shown, and whether it is tonight or a past one. */
 function shownNight(siteInfo) {
-  const tonight = nightWindow(siteInfo);
+  const tonight = tonightWindow(siteInfo);
   if (selectedNight) {
     const night = nightWindow(siteInfo, selectedNight);
-    if (night.start < tonight.start) return { ...night, past: true };
+    if (night.start.getTime() !== tonight.start.getTime()) {
+      return { ...night, tonight: false, past: night.start < tonight.start };
+    }
     selectedNight = null;
   }
-  return { ...tonight, past: false };
+  return { ...tonight, tonight: true, past: false };
 }
 
 function updateNightNav(siteInfo, night) {
@@ -299,10 +311,10 @@ function updateNightNav(siteInfo, night) {
   const localNoon = new Date(night.start.getTime() + (siteInfo.longitude ?? 0) / 15 * 3600e3);
   const date = localNoon.toISOString().slice(0, 10);
   document.getElementById("night-title").textContent =
-    night.past ? `Schedule — night of ${date}` : `Schedule — tonight (${date})`;
+    night.tonight ? `Schedule — tonight (${date})` : `Schedule — night of ${date}`;
   document.getElementById("night-prev").disabled = false;
-  document.getElementById("night-next").disabled = !night.past;
-  document.getElementById("night-today").disabled = !night.past;
+  document.getElementById("night-next").disabled = false;
+  document.getElementById("night-today").disabled = night.tonight;
 }
 
 /** Load and render the observations of the shown night. */
