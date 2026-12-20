@@ -21,6 +21,10 @@ let timelineGroupCount = 0;
 let lastProjectsKey = null;
 let pollInFlight = false;
 
+// null = tonight (rolls over at local noon), else a time inside the past night being shown.
+let selectedNight = null;
+let dashboardData = null; // projects, tasks and site info of the last successful load
+
 function setTimelineStatus(text, isError) {
   const el = document.getElementById("timeline-status");
   if (!el) return;
@@ -39,9 +43,8 @@ function hideTimeline() {
   if (el) el.style.display = "none";
 }
 
-/** Local noon-to-noon window at the observatory location. Falls back to UTC noon-to-noon if no location. */
-function nightWindow(siteInfo) {
-  const now = new Date();
+/** Local noon-to-noon window containing `now` at the observatory location. Falls back to UTC noon-to-noon if no location. */
+function nightWindow(siteInfo, now = new Date()) {
 
   // If no site info, use fixed noon-to-noon UTC
   if (!siteInfo || siteInfo.latitude == null || siteInfo.longitude == null) {
@@ -118,6 +121,7 @@ function observationItem(obs, projectIdx, taskProject, taskName) {
   const start = new Date(obs.start);
   const end   = new Date(obs.end);
   const isCompleted = obs.state === "completed";
+  const isFailed = obs.state === "failed" || obs.state === "aborted";
   const stateClass = obs.state === "in_progress" ? "obs-running"
                    : isCompleted                 ? "obs-completed"
                    : "";
@@ -127,21 +131,23 @@ function observationItem(obs, projectIdx, taskProject, taskName) {
     content: name,
     start,
     end,
-    title: `<b>${name}</b><br>${start.toUTCString()}<br>→ ${end.toUTCString()}`,
+    title: `<b>${name}</b><br>${start.toUTCString()}<br>→ ${end.toUTCString()}${isFailed ? `<br>${obs.state}` : ""}`,
     taskId: obs.task,
     style: isCompleted
       ? "background-color:#4a4e55;border-color:#6c757d;color:#adb5bd;"
+      : isFailed
+      ? "background-color:#842029;border-color:#dc3545;color:#fff;"
       : `background-color:${color.bg};border-color:${color.border};color:#fff;`,
     className: ["obs-item", stateClass].filter(Boolean).join(" "),
   };
 }
 
-function renderTimeline(projects, tasks, siteInfo, observations) {
+function renderTimeline(projects, tasks, siteInfo, observations, night) {
   try {
     const hasSite = siteInfo.latitude != null && siteInfo.longitude != null;
 
     if (!hasSite && !observations.length) {
-      setTimelineStatus("No pending observations. Set SITE_LATITUDE and SITE_LONGITUDE to enable day/night display.");
+      setTimelineStatus("No observations. Set SITE_LATITUDE and SITE_LONGITUDE to enable day/night display.");
       hideTimeline();
       return;
     }
@@ -151,7 +157,7 @@ function renderTimeline(projects, tasks, siteInfo, observations) {
     const taskProject = {}, taskName = {};
     tasks.forEach((t) => { taskProject[t.id] = t.project; taskName[t.id] = t.name || t.id; });
 
-    const { start: windowStart, end: windowEnd } = nightWindow(siteInfo);
+    const { start: windowStart, end: windowEnd } = night;
 
     const activeProjectCodes = new Set(
       observations.map((obs) => taskProject[obs.task]).filter(Boolean)
@@ -277,6 +283,70 @@ function renderProjects(projects) {
   }
 }
 
+/** The night being shown, and whether it is a past one. */
+function shownNight(siteInfo) {
+  const tonight = nightWindow(siteInfo);
+  if (selectedNight) {
+    const night = nightWindow(siteInfo, selectedNight);
+    if (night.start < tonight.start) return { ...night, past: true };
+    selectedNight = null;
+  }
+  return { ...tonight, past: false };
+}
+
+function updateNightNav(siteInfo, night) {
+  // Calendar date of the evening at the observatory
+  const localNoon = new Date(night.start.getTime() + (siteInfo.longitude ?? 0) / 15 * 3600e3);
+  const date = localNoon.toISOString().slice(0, 10);
+  document.getElementById("night-title").textContent =
+    night.past ? `Schedule — night of ${date}` : `Schedule — tonight (${date})`;
+  document.getElementById("night-prev").disabled = false;
+  document.getElementById("night-next").disabled = !night.past;
+  document.getElementById("night-today").disabled = !night.past;
+}
+
+/** Load and render the observations of the shown night. */
+async function loadNight() {
+  const { projects, tasks, siteInfo } = dashboardData;
+  const night = shownNight(siteInfo);
+  updateNightNav(siteInfo, night);
+
+  // One day of margin on both sides, as far as the timeline can be panned
+  const observations = await apiList("observations/", {
+    end_after: new Date(night.start.getTime() - 24 * 3600e3).toISOString(),
+    start_before: new Date(night.end.getTime() + 24 * 3600e3).toISOString(),
+  });
+
+  // The user may have switched nights while we were loading
+  if (shownNight(siteInfo).start.getTime() !== night.start.getTime()) return;
+
+  const now = new Date();
+  const states = ["completed", "in_progress", "pending", ...(night.past ? ["failed", "aborted"] : [])];
+  const visible = observations.filter(
+    (obs) => states.includes(obs.state) && (obs.state !== "pending" || new Date(obs.end) > now)
+  );
+  renderTimeline(projects, tasks, siteInfo, visible, night);
+}
+
+/** Step one night back (-1) or forward (+1), or return to tonight (0). */
+async function stepNight(step) {
+  if (!dashboardData) return;
+  if (step === 0) {
+    selectedNight = null;
+  } else {
+    const { start } = shownNight(dashboardData.siteInfo);
+    // middle of the neighbouring night
+    selectedNight = new Date(start.getTime() + (step * 24 + 12) * 3600e3);
+  }
+  try {
+    await loadNight();
+  } catch (e) {
+    console.error("Night load error:", e);
+    hideTimeline();
+    setTimelineStatus(`Failed to load: ${e.message}`, true);
+  }
+}
+
 async function loadDashboard() {
   try {
     // Sequential fetches to avoid session-lock contention on the dev server
@@ -284,20 +354,20 @@ async function loadDashboard() {
     const tasks     = await apiList("tasks/");
     const siteInfo  = await apiRequest("site/");
     const pending   = await apiList("observations/", { state: "pending", end_after: new Date().toISOString() });
-    const running   = await apiList("observations/", { state: "in_progress" });
-    const completed = await apiList("observations/", { state: "completed" });
+    const completed = await apiRequest("observations/?state=completed");
 
     // Stats
     document.getElementById("stat-projects").textContent  = projects.length;
     document.getElementById("stat-tasks").textContent     = tasks.length;
     document.getElementById("stat-pending").textContent   = pending.length;
-    document.getElementById("stat-completed").textContent = completed.length;
+    document.getElementById("stat-completed").textContent = completed.count;
 
     // Projects table
     renderProjects(projects);
 
     // Timeline
-    renderTimeline(projects, tasks, siteInfo, [...running, ...pending, ...completed]);
+    dashboardData = { projects, tasks, siteInfo };
+    await loadNight();
 
   } catch (e) {
     console.error("Dashboard load error:", e);
@@ -317,6 +387,10 @@ async function pollDashboard() {
     pollInFlight = false;
   }
 }
+
+document.getElementById("night-prev").addEventListener("click", () => stepNight(-1));
+document.getElementById("night-next").addEventListener("click", () => stepNight(1));
+document.getElementById("night-today").addEventListener("click", () => stepNight(0));
 
 loadDashboard();
 setInterval(pollDashboard, POLL_INTERVAL_MS);
