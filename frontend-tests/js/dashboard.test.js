@@ -38,10 +38,21 @@ describe("dashboard night navigation", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("starts at tonight with no way forward", () => {
+  it("starts at tonight", () => {
     expect(title()).toBe("Schedule — tonight (2026-03-10)");
-    expect(button("next").disabled).toBe(true);
+    expect(button("today").disabled).toBe(true);
     expect(items.getIds()).toEqual(["obs-1"]);
+  });
+
+  it("steps into future nights and back", () => {
+    button("next").click();
+    expect(title()).toBe("Schedule — night of 2026-03-11");
+    expect(lastParams()).toEqual({ end_after: "2026-03-10T12:00:00.000Z", start_before: "2026-03-13T12:00:00.000Z" });
+    expect(button("today").disabled).toBe(false);
+    button("next").click();
+    expect(title()).toBe("Schedule — night of 2026-03-12");
+    button("today").click();
+    expect(title()).toBe("Schedule — tonight (2026-03-10)");
   });
 
   it("steps back, shows failed observations, and steps forward to tonight", async () => {
@@ -55,7 +66,7 @@ describe("dashboard night navigation", () => {
     button("next").click();
     expect(title()).toBe("Schedule — tonight (2026-03-10)");
     await vi.waitFor(() => expect(items.getIds()).toEqual(["obs-1"]));
-    expect(button("next").disabled).toBe(true);
+    expect(button("today").disabled).toBe(true);
   });
 
   it("returns to tonight directly", () => {
@@ -70,5 +81,46 @@ describe("dashboard night navigation", () => {
     vi.setSystemTime(new Date("2026-03-11T13:00:00Z"));
     button("prev").click();
     expect(title()).toBe("Schedule — night of 2026-03-08");
+  });
+});
+
+describe("dashboard rollover at sunrise", () => {
+  // Sunrise at 13:00 and solar noon at 19:00 UTC, roughly McDonald
+  const at = (date, hour) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), hour));
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    globalThis.SunCalc = { getTimes: (date) => ({ sunrise: at(date, 13), solarNoon: at(date, 19) }) };
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    delete globalThis.SunCalc;
+  });
+
+  async function titleAt(now) {
+    vi.setSystemTime(new Date(now));
+    document.body.innerHTML = template;
+    const vis = { DataSet: class {}, Timeline: class { on() {} } };
+    new Function("apiList", "apiRequest", "vis", "setInterval", source)(
+      vi.fn(async () => []),
+      vi.fn(async (path) => (path === "site/" ? { latitude: 30.7, longitude: -104 } : { count: 0 })),
+      vis,
+      () => {},
+    );
+    const title = document.getElementById("night-title");
+    await vi.waitFor(() => expect(title.textContent).toContain("("));
+    return title.textContent;
+  }
+
+  it("shows the running night before sunrise", async () => {
+    expect(await titleAt("2026-03-11T12:00:00Z")).toBe("Schedule — tonight (2026-03-10)");
+  });
+
+  it("shows the coming night between sunrise and noon", async () => {
+    expect(await titleAt("2026-03-11T14:00:00Z")).toBe("Schedule — tonight (2026-03-11)");
+  });
+
+  it("shows the coming night after noon", async () => {
+    expect(await titleAt("2026-03-11T20:00:00Z")).toBe("Schedule — tonight (2026-03-11)");
   });
 });

@@ -11,8 +11,8 @@ Entries for releases before this file existed were generated from commit subject
 
 ### Added
 
-- Dashboard: step back through past nights in the schedule timeline, up to tonight. Past nights
-  also show failed and aborted observations.
+- Dashboard: step through past and future nights in the schedule timeline. Past nights also show
+  failed and aborted observations. "Tonight" moves on to the coming night at sunrise.
 - `RESTRICTED_SCRIPTS`: list of the script classes restricted users may use, nested scripts
   included (exact classes, checked on every save except deactivating). The script builder only
   offers allowed scripts, `/api/site/` has `restrictions.allowed_scripts`. Unset keeps every script
