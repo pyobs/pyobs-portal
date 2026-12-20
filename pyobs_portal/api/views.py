@@ -401,7 +401,10 @@ def schema_pickers(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def schema_scripts(request):
-    return Response(schema.script_tree())
+    tree = schema.script_tree()
+    if restrictions.is_restricted(request.user):
+        tree = restrictions.filter_script_tree(tree)
+    return Response(tree)
 
 
 @api_view(["GET"])
@@ -417,6 +420,13 @@ def schema_modules(request):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def validate_script(request):
+    problems = restrictions.script_problems(request.data) if restrictions.is_restricted(request.user) else []
+    if problems:
+        # Reported before the schema check, so a disallowed class shows up even if the script
+        # would also fail validation.
+        errors = [{"loc": loc, "msg": msg} for loc, msg in problems]
+        error = errors[0]["msg"] if len(errors) == 1 else f"{len(errors)} field(s) need attention"
+        return Response({"valid": False, "error": error, "errors": errors})
     return Response(schema.validate_script(request.data))
 
 

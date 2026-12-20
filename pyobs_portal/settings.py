@@ -324,8 +324,11 @@ DEFAULT_MERITS = _json.loads(os.environ.get("DEFAULT_MERITS") or "[]")
 # user except superusers and members of the Django group "unrestricted" (synced from
 # KEYCLOAK_UNRESTRICTED_GROUP on login) may only tighten RESTRICTED_CONSTRAINTS, must set a target,
 # is limited in merits (api/restrictions.py) and in task priority (RESTRICTED_MAX_PRIORITY).
+# RESTRICTED_SCRIPTS is the list of script classes (nested ones included) restricted users may use;
+# None means no restriction on scripts, [] means no script is allowed.
 RESTRICTIONS_ENABLED = os.environ.get("RESTRICTIONS_ENABLED", "0") == "1"
 RESTRICTED_CONSTRAINTS = None  # resolved after local_settings; falls back to DEFAULT_CONSTRAINTS
+RESTRICTED_SCRIPTS = None  # resolved after local_settings (env var RESTRICTED_SCRIPTS, JSON list)
 RESTRICTED_MAX_PRIORITY = float(os.environ.get("RESTRICTED_MAX_PRIORITY") or 1.0)
 KEYCLOAK_UNRESTRICTED_GROUP = os.environ.get("KEYCLOAK_UNRESTRICTED_GROUP", "")
 
@@ -344,6 +347,11 @@ if RESTRICTED_CONSTRAINTS is None:
     RESTRICTED_CONSTRAINTS = _json.loads(_restricted_env) if _restricted_env else DEFAULT_CONSTRAINTS
 elif isinstance(RESTRICTED_CONSTRAINTS, str):
     RESTRICTED_CONSTRAINTS = _json.loads(RESTRICTED_CONSTRAINTS)
+if RESTRICTED_SCRIPTS is None:
+    _scripts_env = os.environ.get("RESTRICTED_SCRIPTS")
+    RESTRICTED_SCRIPTS = _json.loads(_scripts_env) if _scripts_env else None
+elif isinstance(RESTRICTED_SCRIPTS, str):
+    RESTRICTED_SCRIPTS = _json.loads(RESTRICTED_SCRIPTS)
 
 if FRONTEND_ENABLED:
     if "pyobs_portal.frontend" not in INSTALLED_APPS:
