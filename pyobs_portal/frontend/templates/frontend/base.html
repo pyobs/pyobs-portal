@@ -227,6 +227,7 @@
 // Site root incl. any URL_PREFIX (trailing slash), for building URLs in JS.
 const BASE_URL = "{% url 'frontend:dashboard' %}";
 </script>
+<script src="{% static 'pyobs_auth/session-expired.js' %}" data-login-url="{% url 'frontend:login' %}"></script>
 <script src="{% static 'frontend/js/api.js' %}"></script>
 <script>
 function getCsrfToken() {

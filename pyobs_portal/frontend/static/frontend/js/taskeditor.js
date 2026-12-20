@@ -962,6 +962,16 @@ async function initTaskEditor(taskId) {
     setTimeout(() => yamlPreviewEditor.refresh(), 0);
   });
 
+  // Asked by pyobs_auth/session-expired.js before it leaves for the login page.
+  let unsaved = false;
+  const markUnsaved = (event) => {
+    if (event.target.closest(".sidebar, nav")) return;
+    unsaved = true;
+  };
+  document.addEventListener("input", markUnsaved);
+  document.addEventListener("change", markUnsaved);
+  window.pyobsHasUnsavedChanges = () => unsaved;
+
   els.saveBtn.addEventListener("click", async () => {
     if (!els.priority.reportValidity()) return;
     if (restr) {
@@ -979,6 +989,7 @@ async function initTaskEditor(taskId) {
       } else {
         created = await apiRequest(`projects/${encodeURIComponent(payload.project)}/tasks/`, { method: "POST", body: payload });
       }
+      unsaved = false;
       els.saveStatus.textContent = "✓ Saved";
       els.saveStatus.className = "small ms-2 text-success";
       loadSidebarTasks();
