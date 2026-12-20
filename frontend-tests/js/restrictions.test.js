@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 await import("../../pyobs_portal/frontend/static/frontend/js/restrictions.js");
-const { boundSchema, constraintBounds, mergeGlobals, meritBounds, formatApiErrors } = window;
+const { boundSchema, constraintBounds, mergeGlobals, meritBounds, formatApiErrors, scriptsNotice } = window;
 
 const C = "pyobs.robotic.scheduler.constraints.";
 
@@ -122,5 +122,20 @@ describe("TypedListEditor with restrictions", () => {
     expect(cards[0].querySelector("input[type=number]").max).toBe("2");
     expect(cards[1].querySelector(".btn-outline-danger")).not.toBeNull();
     expect(cards[1].textContent).toContain("not allowed for your account");
+  });
+});
+
+describe("scriptsNotice", () => {
+  it("is null without a restriction", () => {
+    expect(scriptsNotice(null)).toBeNull();
+    expect(scriptsNotice(undefined)).toBeNull();
+  });
+  it("says that no script is allowed", () => {
+    expect(scriptsNotice([])).toBe("No scripts are allowed for your account.");
+  });
+  it("lists short class names", () => {
+    expect(scriptsNotice(["a.b.ImagingScript", "a.c.DarkBiasScript"])).toBe(
+      "Allowed scripts for your account: ImagingScript, DarkBiasScript.",
+    );
   });
 });

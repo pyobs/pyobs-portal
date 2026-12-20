@@ -774,6 +774,8 @@ async function initTaskEditor(taskId) {
       bounds: meritBounds(meritSchemas, restr.max_merit),
       unknownMessage: "not allowed for your account; remove before saving",
     };
+    const scriptsLine = scriptsNotice(restr.allowed_scripts);
+    if (scriptsLine) notices.push(scriptsLine);
     els.priority.max = restr.max_priority;
     if ((task.priority ?? 1.0) > restr.max_priority) {
       notices.push(`Priority is limited to ${restr.max_priority} for your account.`);

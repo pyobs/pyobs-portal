@@ -11,6 +11,11 @@ Entries for releases before this file existed were generated from commit subject
 
 ### Added
 
+- `RESTRICTED_SCRIPTS`: list of the script classes restricted users may use, nested scripts
+  included (exact classes, checked on every save except deactivating). The script builder only
+  offers allowed scripts, `/api/site/` has `restrictions.allowed_scripts`. Unset keeps every script
+  allowed (system check `api.W006` warns when restrictions are on), `[]` allows none. New system
+  checks `api.E006`, `api.W003` to `api.W006`.
 - Task codes are generated when left empty (#250): `<site>-<project>-NNN`, e.g. `monetn-pceb-001`,
   or `<project>-NNN` without the new optional `SITEID` setting (same value as the FITS `SITEID`;
   system check `api.W002` warns when unset, `api.E005` rejects an invalid value). Numbers come from

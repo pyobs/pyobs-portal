@@ -16,7 +16,7 @@ from pyobs.robotic.scheduler.targets.target import Target as _TargetModel
 
 from . import archive
 from .allocation import usage_for_project
-from .restrictions import check_task, is_restricted
+from .restrictions import NOT_CHECKED, check_task, is_restricted
 from .models import Allocation, Task, Observation, Merit, Constraint, Project, Target
 
 
@@ -327,7 +327,9 @@ class TaskSerializer(serializers.ModelSerializer):
             has_target = task is not None and Target.objects.filter(task=task).exists()
         priority = attrs.get("priority", task.priority if task else None)
 
-        errors = check_task(constraints, merits, has_target, priority)
+        script = attrs["script"] if "script" in attrs else task.script if task else NOT_CHECKED
+
+        errors = check_task(constraints, merits, has_target, priority, script)
         if errors:
             raise ValidationError(errors)
 
