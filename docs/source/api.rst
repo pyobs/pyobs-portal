@@ -75,7 +75,8 @@ Introspection and helpers
     Observatory location (``SITE_LATITUDE``/``SITE_LONGITUDE``/``SITE_ELEVATION``), ``site_id``
     (``SITEID``, empty if unset), default
     constraints/merits and ``restrictions``: ``null`` for unrestricted users, otherwise
-    ``{"global_constraints", "constraint_rules", "merit_rules", "max_priority"}``.
+    ``{"global_constraints", "allowed_scripts", "max_merit", "max_priority"}`` (``allowed_scripts``
+    is ``null`` if scripts are not restricted).
 
 ``GET`` ``/api/observability/``
     Target-observability check against site/constraints.
@@ -99,8 +100,10 @@ Errors for restricted users
 For restricted users (see :doc:`configuration`), task writes that break the rules return 400 with
 messages per field, e.g.
 ``{"constraints": ["AirmassConstraint.max_airmass=2.5 is looser than the global limit (must be <= 2)."],
-"target": ["A target is required for your account."]}``. ``/api/merit_plot/`` checks constraints
-and merits the same way, and the schema endpoints only list allowed types.
+"target": ["A target is required for your account."]}``. Disallowed scripts are reported under
+``script``. ``/api/merit_plot/`` checks constraints and merits the same way, and
+``/api/validate_script/`` reports disallowed scripts with their ``loc``. ``/api/schema/merits/`` and
+``/api/schema/scripts/`` only list allowed types.
 
 Task/project priorities accept finite numbers from 0 through 9999, inclusive.
 Invalid values return field-specific 400 errors. Computed observation priorities

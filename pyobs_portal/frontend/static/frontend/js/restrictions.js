@@ -97,6 +97,16 @@ function meritBounds(schemas, maxMerit) {
   return bounds;
 }
 
+/**
+ * Notice line for the allowed scripts (`restrictions.allowed_scripts` of /api/site/): null when
+ * scripts are not restricted, else the short class names, or a hint if none is allowed.
+ */
+function scriptsNotice(allowed) {
+  if (allowed === null || allowed === undefined) return null;
+  if (allowed.length === 0) return "No scripts are allowed for your account.";
+  return `Allowed scripts for your account: ${allowed.map((c) => c.split(".").pop()).join(", ")}.`;
+}
+
 /** Human-readable lines from a DRF 400 body ({field: [messages]} or {detail}). */
 function formatApiErrors(data) {
   if (!data || typeof data !== "object") return [String(data)];
@@ -113,5 +123,6 @@ if (typeof window !== "undefined") {
   window.boundSchema = boundSchema;
   window.mergeGlobals = mergeGlobals;
   window.meritBounds = meritBounds;
+  window.scriptsNotice = scriptsNotice;
   window.formatApiErrors = formatApiErrors;
 }

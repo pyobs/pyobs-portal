@@ -70,6 +70,12 @@ to ``pyobs_portal/local_settings.py`` for local overrides, or set the following 
 ``RESTRICTED_MAX_PRIORITY`` (default: ``1.0``)
     Highest task priority a restricted user may set.
 
+``RESTRICTED_SCRIPTS`` (default: unset)
+    JSON array of the script classes restricted users may use, e.g.
+    ``["pyobs.robotic.scripts.imaging.ImagingScript", "pyobs.robotic.scripts.control.SequentialRunner"]``.
+    Unset means no restriction on scripts, ``[]`` allows none (restricted users then cannot save
+    any task). See `Restricted users`_ below.
+
 ``KEYCLOAK_UNRESTRICTED_GROUP`` (default: empty)
     Full path of a Keycloak group, e.g. ``/pyobs-portal-unrestricted``. Its members are synced
     into the Django group ``unrestricted`` on every login. Empty leaves that group to the Django
@@ -146,7 +152,16 @@ task (create, ``PUT``, ``PATCH``):
   at most 1, ``RandomMerit`` only with ``std=0``, the other merits (which only return 0 or 1) are
   free;
 - a target is required;
-- the priority must be at most ``RESTRICTED_MAX_PRIORITY``.
+- the priority must be at most ``RESTRICTED_MAX_PRIORITY``;
+- if ``RESTRICTED_SCRIPTS`` is set, the script and every script nested in it (``SequentialRunner``,
+  ``ParallelRunner``, ``ConditionalRunner``, ``CasesRunner``) must be in that list. Classes are
+  matched exactly, a subclass of an allowed class is not allowed. A class may be given with its
+  canonical name or the short path it is re-exported under (e.g.
+  ``pyobs.robotic.scripts.imaging.ImagingScript``); any other spelling in a task is rejected. The
+  script is checked on every save except deactivating, so a restricted user also cannot edit or
+  reactivate a task that holds a disallowed script. The script builder only offers allowed scripts.
+  Without the list, restricted users can use every script, including ``CallModuleScript`` and the
+  runners that evaluate Python expressions; system check ``api.W006`` warns about that.
 
 Violations are rejected with 400. Deactivating a task (``PATCH {"active": false}``) is always
 allowed. The task editor shows the limits up front: global constraints are added and locked,

@@ -92,3 +92,10 @@ migration + serializer changes needed here).
   canceled, usage fields on `/api/projects/`, marker bump on every flip. Needs pyobs-core with
   `schedulable=true` and `extra="ignore"` released first. **implemented, unreleased** (#251; Repos: pyobs-core,
   pyobs-portal; pyobs-core#1200)
+
+- [plans/2026-12-20-restricted-scripts.md](plans/2026-12-20-restricted-scripts.md) —
+  `RESTRICTED_SCRIPTS`: one global list of allowed script classes for restricted users (default
+  `None` = unrestricted, `[]` = none), exact class names via `$aliases`, nested scripts
+  (`SequentialRunner.scripts`, `ConditionalRunner.true`, ...) found by an annotation walk, filtered
+  `/api/schema/scripts/` tree, editor notice, system checks. **implemented, unreleased** (extends #198; Repos:
+  pyobs-portal)

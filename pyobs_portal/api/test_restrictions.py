@@ -470,3 +470,355 @@ class OptionalSolarLimitTests(SimpleTestCase):
     def test_missing_text_omits_unlimited_side(self):
         errors = restrictions.check_constraints([dict(GLOBALS[0]), dict(GLOBALS[2])])
         self.assertIn("Missing required constraint SolarElevationConstraint (max_elevation <= -18)", errors[0])
+
+
+# ── Allowed scripts (RESTRICTED_SCRIPTS) ────────────────────────────────────
+
+S = "pyobs.robotic.scripts."
+IMAGING = S + "imaging.imaging.ImagingScript"
+IMAGING_SHORT = S + "imaging.ImagingScript"
+IMAGING_ODD = S + "imaging.transitimaging.ImagingScript"  # imports fine, but is not a known spelling
+TRANSIT = S + "imaging.transitimaging.TransitImagingScript"
+SEQ = S + "control.sequential.SequentialRunner"
+COND = S + "control.conditional.ConditionalRunner"
+CASES = S + "control.cases.CasesRunner"
+CALL = S + "utils.callmodule.CallModuleScript"
+LOG = S + "utils.log.LogScript"
+RESTRICTED_SCRIPT_SETTINGS = dict(RESTRICTIONS_ENABLED=True, RESTRICTED_SCRIPTS=[IMAGING, SEQ, COND, CASES])
+
+
+def node(cls, **kwargs):
+    return {"class": cls, **kwargs}
+
+
+class ScriptCheckTests(SimpleTestCase):
+    def check(self, script, allowed=(IMAGING, SEQ, COND, CASES)):
+        with override_settings(RESTRICTED_SCRIPTS=list(allowed)):
+            return restrictions.check_script(script)
+
+    def test_none_is_unrestricted(self):
+        with override_settings(RESTRICTED_SCRIPTS=None):
+            self.assertEqual(restrictions.check_script(node(CALL)), [])
+            self.assertEqual(restrictions.check_script({}), [])
+            self.assertIsNone(restrictions.allowed_scripts())
+
+    def test_empty_list_allows_nothing(self):
+        self.assertEqual(len(self.check(node(IMAGING), allowed=[])), 1)
+        self.assertEqual(len(self.check({}, allowed=[])), 1)
+
+    def test_invalid_setting_allows_nothing(self):
+        with override_settings(RESTRICTED_SCRIPTS="nope"):
+            self.assertEqual(len(restrictions.check_script(node(IMAGING))), 1)
+
+    def test_allowed_class_passes(self):
+        self.assertEqual(self.check(node(IMAGING)), [])
+
+    def test_other_class_fails_with_name(self):
+        errors = self.check(node(CALL))
+        self.assertEqual(len(errors), 1)
+        self.assertIn(CALL, errors[0])
+
+    def test_subclass_is_not_allowed(self):
+        self.assertEqual(len(self.check(node(TRANSIT))), 1)
+
+    def test_alias_of_allowed_class_passes(self):
+        self.assertEqual(self.check(node(IMAGING_SHORT)), [])
+
+    def test_setting_may_use_alias(self):
+        self.assertEqual(self.check(node(IMAGING), allowed=[IMAGING_SHORT]), [])
+
+    def test_unusual_import_path_fails(self):
+        self.assertEqual(len(self.check(node(IMAGING_ODD))), 1)
+
+    def test_missing_class_or_non_dict(self):
+        for script in ({}, None, [], "x", {"class": ""}, {"class": 5}):
+            self.assertEqual(len(self.check(script)), 1, script)
+
+    def test_submitted_names_are_never_imported(self):
+        from unittest.mock import patch
+
+        with patch("pyobs_portal.api.schema.get_class_from_string") as importer:
+            self.check(node("os.system"))
+            self.check(node(SEQ, scripts=[node("subprocess.Popen")]))
+        importer.assert_not_called()
+
+    def test_unresolvable_entries_are_ignored(self):
+        self.assertEqual(len(self.check(node(IMAGING), allowed=["no.Such", S + "script.Script"])), 1)
+
+    def test_nested_allowed(self):
+        self.assertEqual(self.check(node(SEQ, scripts=[node(IMAGING), node(SEQ, scripts=[node(IMAGING)])])), [])
+
+    def test_nested_disallowed_child_has_path(self):
+        errors = self.check(node(SEQ, scripts=[node(IMAGING), node(CALL)]))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("script.scripts[1].class", errors[0])
+        self.assertIn(CALL, errors[0])
+
+    def test_disallowed_parent_with_allowed_children(self):
+        errors = self.check(node(S + "control.parallel.ParallelRunner", scripts=[node(IMAGING)]))
+        self.assertEqual(len(errors), 1)
+
+    def test_nested_in_conditional_and_cases(self):
+        cond = node(COND, true=node(IMAGING), false=node(CALL))
+        self.assertIn("script.false.class", self.check(cond)[0])
+        self.assertEqual(self.check(node(COND, true=node(IMAGING), false=None)), [])
+        cases = node(CASES, cases={"a": node(IMAGING), "b": node(SEQ, scripts=[node(CALL)])})
+        errors = self.check(cases)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("script.cases.b.scripts[0].class", errors[0])
+
+    def test_nested_alias_passes(self):
+        self.assertEqual(self.check(node(SEQ, scripts=[node(IMAGING_SHORT)])), [])
+
+    def test_nested_without_class_fails(self):
+        self.assertEqual(len(self.check(node(SEQ, scripts=[{}]))), 1)
+        self.assertEqual(len(self.check(node(SEQ, scripts=["x"]))), 1)
+
+    def test_provider_nodes_are_not_scripts(self):
+        provider = node("pyobs.robotic.utils.exptime.ConstantExposureTime", exposure_time=1.0)
+        script = node(IMAGING, exposure_time=provider)
+        self.assertEqual(self.check(script), [])
+
+    def test_providers_hold_no_scripts(self):
+        # Provider classes are not walked, which is only safe while none has a script field.
+        from pyobs.robotic.scripts.script import Script
+
+        from .schema import _PROVIDER_SCAN_PACKAGES, _polymorphic_field_base, _scan_concrete_subclasses
+
+        for base, package in _PROVIDER_SCAN_PACKAGES.items():
+            classes, _ = _scan_concrete_subclasses(package, base)
+            for cls in classes:
+                for name, info in cls.model_fields.items():
+                    classified = _polymorphic_field_base(info.annotation)
+                    self.assertFalse(classified and issubclass(classified[1], Script), f"{cls.__name__}.{name}")
+
+
+class ScriptTreeFilterTests(SimpleTestCase):
+    def filtered(self, allowed):
+        from . import schema
+
+        with override_settings(RESTRICTED_SCRIPTS=allowed):
+            return restrictions.filter_script_tree(schema.script_tree())
+
+    def leaves(self, tree, found=None):
+        found = [] if found is None else found
+        for key, value in tree.items():
+            if key.startswith("$"):
+                continue
+            if "class" in value and "schema" in value:
+                found.append(value["class"])
+            else:
+                self.leaves(value, found)
+        return found
+
+    def test_only_allowed_leaves_and_empty_folders_pruned(self):
+        tree = self.filtered([IMAGING, LOG])
+        self.assertEqual(sorted(self.leaves(tree)), sorted([S + "imaging.imaging.ImagingScript", S + "utils.log.LogScript"]))
+        self.assertEqual(sorted(k for k in tree if not k.startswith("$")), ["imaging", "utils"])
+
+    def test_polymorphic_script_candidates_filtered_providers_kept(self):
+        from . import schema
+
+        full = schema.script_tree()["$polymorphic"]
+        tree = self.filtered([IMAGING])
+        script_key = "pyobs.robotic.scripts.script.Script"
+        self.assertEqual([c["class"] for c in tree["$polymorphic"][script_key]["candidates"]], [IMAGING])
+        for key, entry in full.items():
+            if key != script_key:
+                self.assertEqual(tree["$polymorphic"][key], entry)
+
+    def test_aliases_kept(self):
+        from . import schema
+
+        self.assertEqual(self.filtered([IMAGING])["$aliases"], schema.script_tree()["$aliases"])
+
+    def test_empty_list(self):
+        tree = self.filtered([])
+        self.assertEqual(self.leaves(tree), [])
+        self.assertEqual(tree["$polymorphic"]["pyobs.robotic.scripts.script.Script"]["candidates"], [])
+
+    def test_none_returns_tree_as_is(self):
+        from . import schema
+
+        with override_settings(RESTRICTED_SCRIPTS=None):
+            tree = schema.script_tree()
+            self.assertIs(restrictions.filter_script_tree(tree), tree)
+
+
+@override_settings(**RESTRICTED, **{k: v for k, v in RESTRICTED_SCRIPT_SETTINGS.items() if k != "RESTRICTIONS_ENABLED"})
+class RestrictedScriptApiTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("r", "r@example.com", "pw")
+        self.free = User.objects.create_user("f", "f@example.com", "pw")
+        self.free.groups.add(Group.objects.get(name=restrictions.UNRESTRICTED_GROUP))
+        self.admin = User.objects.create_superuser("a", "a@example.com", "pw")
+        self.project = Project.objects.create(code="P", name="P")
+        self.project.users.add(self.user, self.free)
+        self.good = self.task("GOOD", node(IMAGING))
+        self.bad = self.task("BAD", node(CALL))
+
+    def task(self, code, script):
+        task = Task.objects.create(code=code, name=code, project=self.project, duration=60, priority=1.0, script=script)
+        Target.objects.create(task=task, name="X", type="sidereal", coords={"ra": 1.0, "dec": 2.0})
+        for c in ok_constraints():
+            typ = c["class"].split(".")[-1]
+            Constraint.objects.create(task=task, type=typ, params={k: v for k, v in c.items() if k != "class"})
+        return task
+
+    def login(self, user):
+        client = APIClient()
+        client.force_authenticate(user=User.objects.get(pk=user.pk))
+        return client
+
+    def body(self, script, code="NEW"):
+        return {
+            "id": code,
+            "name": "n",
+            "project": "P",
+            "duration": 60,
+            "priority": 1.0,
+            "script": script,
+            "constraints": ok_constraints(),
+            "merits": [],
+            "target": {"class": "pyobs.robotic.scheduler.targets.SiderealTarget", "name": "X", "ra": 1.0, "dec": 2.0},
+        }
+
+    def post(self, user, script, code="NEW"):
+        return self.login(user).post("/api/projects/P/tasks/", self.body(script, code), format="json")
+
+    def patch(self, user, code, data):
+        return self.login(user).patch(f"/api/tasks/{code}/", data, format="json")
+
+    def test_create_allowed(self):
+        self.assertEqual(self.post(self.user, node(IMAGING)).status_code, 201)
+
+    def test_create_disallowed(self):
+        res = self.post(self.user, node(CALL))
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("script", res.json())
+
+    def test_create_nested_disallowed(self):
+        res = self.post(self.user, node(SEQ, scripts=[node(IMAGING), node(CALL)]))
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("scripts[1]", res.json()["script"][0])
+
+    def test_put_disallowed(self):
+        res = self.login(self.user).put("/api/tasks/GOOD/", self.body(node(CALL), "GOOD"), format="json")
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("script", res.json())
+
+    def test_patch_new_disallowed_script(self):
+        self.assertEqual(self.patch(self.user, "GOOD", {"script": node(CALL)}).status_code, 400)
+
+    def test_patch_without_script_checks_stored_script(self):
+        for data in ({"priority": 0.5}, {"active": True}):
+            res = self.patch(self.user, "BAD", data)
+            self.assertEqual(res.status_code, 400, data)
+            self.assertIn("script", res.json())
+        self.assertEqual(self.patch(self.user, "GOOD", {"priority": 0.5}).status_code, 200)
+
+    def test_deactivate_always_allowed(self):
+        self.assertEqual(self.patch(self.user, "BAD", {"active": False}).status_code, 200)
+
+    def test_unrestricted_may_use_any_script(self):
+        self.assertEqual(self.post(self.free, node(CALL)).status_code, 201)
+        self.assertEqual(self.post(self.admin, node(CALL), "NEW2").status_code, 201)
+
+    def test_none_does_not_restrict(self):
+        with override_settings(RESTRICTED_SCRIPTS=None):
+            self.assertEqual(self.post(self.user, node(CALL)).status_code, 201)
+
+    def test_empty_list_blocks_everything(self):
+        with override_settings(RESTRICTED_SCRIPTS=[]):
+            self.assertEqual(self.post(self.user, node(IMAGING)).status_code, 400)
+
+    def test_site_config(self):
+        res = self.login(self.user).get("/api/site/").json()
+        self.assertEqual(res["restrictions"]["allowed_scripts"], sorted([IMAGING, SEQ, COND, CASES]))
+        with override_settings(RESTRICTED_SCRIPTS=None):
+            res = self.login(self.user).get("/api/site/").json()
+            self.assertIsNone(res["restrictions"]["allowed_scripts"])
+        self.assertIsNone(self.login(self.free).get("/api/site/").json()["restrictions"])
+
+    def leaves(self, tree, found=None):
+        found = [] if found is None else found
+        for key, value in tree.items():
+            if key.startswith("$"):
+                continue
+            if "class" in value and "schema" in value:
+                found.append(value["class"])
+            else:
+                self.leaves(value, found)
+        return found
+
+    def test_schema_endpoint_filtered_and_cache_not_polluted(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        restricted = self.login(self.user).get("/api/schema/scripts/").json()
+        self.assertEqual(sorted(self.leaves(restricted)), sorted(c for c in [IMAGING, SEQ, COND, CASES]))
+        free = self.login(self.free).get("/api/schema/scripts/").json()
+        self.assertIn(CALL, self.leaves(free))
+        again = self.login(self.user).get("/api/schema/scripts/").json()
+        self.assertNotIn(CALL, self.leaves(again))
+
+    def test_validate_script_reports_nested_class(self):
+        script = node(SEQ, scripts=[node(IMAGING), node(CALL)])
+        res = self.login(self.user).post("/api/validate_script/", script, format="json").json()
+        self.assertFalse(res["valid"])
+        self.assertEqual(res["errors"][0]["loc"], ["scripts", 1, "class"])
+        res = self.login(self.free).post("/api/validate_script/", node(LOG, expression="True"), format="json").json()
+        self.assertTrue(res["valid"])
+
+
+class ScriptSystemCheckTests(SimpleTestCase):
+    def ids(self, value, enabled=True):
+        from .checks import check_restricted_scripts
+
+        with override_settings(RESTRICTIONS_ENABLED=enabled, RESTRICTED_SCRIPTS=value):
+            return [m.id for m in check_restricted_scripts()]
+
+    def test_valid(self):
+        self.assertEqual(self.ids([IMAGING, SEQ]), [])
+
+    def test_not_a_list(self):
+        self.assertEqual(self.ids("x"), ["api.E006"])
+        self.assertEqual(self.ids([1]), ["api.E006"])
+
+    def test_unknown_entry_and_non_scripts(self):
+        self.assertEqual(self.ids(["no.Such"]), ["api.W003"])
+        self.assertEqual(self.ids([S + "script.Script"]), ["api.W003"])
+        self.assertEqual(self.ids(["pyobs.utils.time.Time"]), ["api.W003"])
+
+    def test_empty_list(self):
+        self.assertEqual(self.ids([]), ["api.W004"])
+
+    def test_not_set(self):
+        self.assertEqual(self.ids(None), ["api.W006"])
+
+    def test_disabled(self):
+        self.assertEqual(self.ids(None, enabled=False), [])
+        self.assertEqual(self.ids("x", enabled=False), [])
+
+
+class ScriptSettingsTests(SimpleTestCase):
+    def reload(self, env):
+        import os
+        from unittest.mock import patch
+
+        import pyobs_portal.settings as settings_module
+
+        with patch.dict(os.environ, env):
+            if "RESTRICTED_SCRIPTS" not in env:
+                os.environ.pop("RESTRICTED_SCRIPTS", None)
+            reloaded = importlib.reload(settings_module)
+        try:
+            return reloaded.RESTRICTED_SCRIPTS
+        finally:
+            importlib.reload(settings_module)
+
+    def test_env_json_list(self):
+        self.assertEqual(self.reload({"RESTRICTED_SCRIPTS": '["a.B"]'}), ["a.B"])
+
+    def test_unset_is_none(self):
+        self.assertIsNone(self.reload({}))
