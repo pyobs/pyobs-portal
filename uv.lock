@@ -2963,7 +2963,7 @@ wheels = [
 
 [[package]]
 name = "pyobs-core"
-version = "2.57.0"
+version = "2.58.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -2982,9 +2982,9 @@ dependencies = [
     { name = "slixmpp" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4c/22/e2ab1c00796c82dc89c2deb8fdba9f2ae94869b24699d2e992523ed9fb4d/pyobs_core-2.57.0.tar.gz", hash = "sha256:d5d84d015e32187d8b91a5f35b998e34dcced1758f78e5f047c48d727b61b521", size = 559970, upload-time = "2026-12-27T15:31:18.11Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a8/f0/8d5618217230b73c0b554d3d613019eed86e54cd1bf92222d105af4bdc9f/pyobs_core-2.58.0.tar.gz", hash = "sha256:385f2f2da57d199794a4542cee639377e4dc8e48373e7fe8bd793aa3775c0a38", size = 560658, upload-time = "2026-12-27T15:46:23.203Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/76/37/8894eb8f8fe52af4925a3929630dc74cd460598c2f666be2563dbf8e6a2b/pyobs_core-2.57.0-py3-none-any.whl", hash = "sha256:943fbfc2b3596f3584a3c7a086d06e35422ae74fd4b46c1b3c9d75b674d15044", size = 818188, upload-time = "2026-12-27T15:31:15.938Z" },
+    { url = "https://files.pythonhosted.org/packages/8f/2b/ece0e1ddf09a318802d49cd4bd0ade847811cc8514055366dee55d4684b4/pyobs_core-2.58.0-py3-none-any.whl", hash = "sha256:33a9e6a783ea27398dc401fff272a7f69a29f9335a4268800c0dc911664597b7", size = 818958, upload-time = "2026-12-27T15:46:21.602Z" },
 ]
 
 [package.optional-dependencies]
@@ -3061,7 +3061,7 @@ requires-dist = [
     { name = "gunicorn", specifier = ">=26.0.0" },
     { name = "psycopg2-binary", specifier = ">=2.9.12" },
     { name = "pyobs-auth", specifier = ">=2.3.0" },
-    { name = "pyobs-core", extras = ["full"], specifier = ">=2.57.0,<3" },
+    { name = "pyobs-core", extras = ["full"], specifier = ">=2.58.0,<3" },
     { name = "requests", specifier = ">=2.32.0" },
     { name = "unicorn", specifier = ">=2.1.4" },
     { name = "whitenoise", specifier = ">=6.8" },
