@@ -35,6 +35,8 @@ urlpatterns = [
     path("observations/<int:pk>/cancel/", views.CancelObservation.as_view()),
     path("observations/<int:pk>/frames/", views.ObservationDataStatus.as_view()),
     path("cancel_observations/", views.CancelObservations.as_view()),
+    path("reservations/", views.ReservationList.as_view()),
+    path("reservations/<int:pk>/", views.ReservationDetail.as_view()),
     path("me/", views.me),
     path("last_task_update/", views.last_task_update),
     path("last_observation_update/", views.last_observation_update),

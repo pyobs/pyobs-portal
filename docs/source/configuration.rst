@@ -67,6 +67,12 @@ to ``pyobs_portal/local_settings.py`` for local overrides, or set the following 
     JSON array of global constraints, same format as ``DEFAULT_CONSTRAINTS``. Restricted users
     cannot remove or loosen them.
 
+``RESERVATIONS_ENABLED`` (default: ``0``)
+    ``1`` turns on reservations of the telescope, with a page and a sidebar link.
+
+``RESERVATION_WARMUP_MINUTES`` (default: ``45``)
+    Minutes kept free before a reservation for which the cameras will be unplugged, to warm them up.
+
 ``RESTRICTED_MAX_PRIORITY`` (default: ``1.0``)
     Highest task priority a restricted user may set.
 
@@ -84,7 +90,9 @@ to ``pyobs_portal/local_settings.py`` for local overrides, or set the following 
 ``KEYCLOAK_SERVER_URL`` (default: empty)
     Keycloak login, unset disables it. Once configured it replaces local passwords (see
     ``PASSWORD_LOGIN``), API tokens keep working. The client role ``portal-admin`` makes a user a
-    portal admin, ``django-admin`` also opens ``/admin/``.
+    portal admin, ``django-admin`` also opens ``/admin/``. ``portal-reservations`` allows managing
+    reservations: it is synced into the Django group ``reservations`` on every login, so for
+    Keycloak users, changes to that group in the Django admin don't last.
 
 ``KEYCLOAK_REALM`` (default: ``pyobs``)
     Keycloak realm.

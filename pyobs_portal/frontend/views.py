@@ -1,10 +1,13 @@
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.http import HttpResponseRedirect
+from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 from pyobs_auth import safe_next_url
+
+from pyobs_portal.api.permissions import can_manage_reservations
 
 
 def login_view(request):
@@ -51,6 +54,21 @@ def task_detail(request, pk: str):
 @login_required
 def task_new(request):
     return render(request, "frontend/task_detail.html", {"task_id": None, "active": "tasks"})
+
+
+@login_required
+def reservations(request):
+    if not settings.RESERVATIONS_ENABLED:
+        raise Http404
+    return render(
+        request,
+        "frontend/reservations.html",
+        {
+            "active": "reservations",
+            "can_manage": can_manage_reservations(request.user),
+            "warmup_minutes": settings.RESERVATION_WARMUP_MINUTES,
+        },
+    )
 
 
 def _is_superuser(user) -> bool:

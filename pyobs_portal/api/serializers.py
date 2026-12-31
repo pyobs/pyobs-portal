@@ -4,6 +4,7 @@ import re
 
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.utils import timezone
 from django.db import IntegrityError, transaction
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
@@ -17,7 +18,7 @@ from pyobs.robotic.scheduler.targets.target import Target as _TargetModel
 from . import archive
 from .allocation import usage_for_project
 from .restrictions import NOT_CHECKED, check_task, is_restricted
-from .models import Allocation, Task, Observation, Merit, Constraint, Project, Target
+from .models import Allocation, Task, Observation, Merit, Constraint, Project, Reservation, Target
 
 
 def _target_type_to_class() -> dict[str, str]:
@@ -402,3 +403,38 @@ class TaskSerializer(serializers.ModelSerializer):
         if target_data is None:
             return
         Target.objects.create(task=task, **target_data)
+
+
+class ReservationSerializer(serializers.ModelSerializer):
+    blocked_start = serializers.DateTimeField(read_only=True)
+    blocked_end = serializers.DateTimeField(source="end", read_only=True)
+
+    class Meta:
+        model = Reservation
+        fields = (
+            "id",
+            "start",
+            "end",
+            "blocked_start",
+            "blocked_end",
+            "reason",
+            "contact",
+            "cameras_unplugged",
+        )
+
+    def validate(self, attrs):
+        start = attrs.get("start", getattr(self.instance, "start", None))
+        end = attrs.get("end", getattr(self.instance, "end", None))
+        if start >= end:
+            raise ValidationError({"end": ["Must be after the start."]})
+        if self.instance is None and end <= timezone.now():
+            raise ValidationError({"end": ["Must not be in the past."]})
+
+        # only the reserved times must not overlap, warming up during another reservation is fine
+        others = Reservation.objects.filter(start__lt=end, end__gt=start)
+        if self.instance is not None:
+            others = others.exclude(pk=self.instance.pk)
+        other = others.first()
+        if other is not None:
+            raise ValidationError(f"Overlaps with another reservation (UTC): {other}.")
+        return attrs
