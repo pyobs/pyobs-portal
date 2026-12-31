@@ -46,6 +46,11 @@ Entries for releases before this file existed were generated from commit subject
 - Changing the code of an existing task through PUT/PATCH returns 400. Before, it silently inserted
   a copy of the task under the new code.
 
+### Fixed
+
+- Open redirect: `next` is only followed after login if it stays on the same host. Before, a prepared link could
+  send users to another site.
+
 ## [2.8.16] - 2026-12-08
 
 ### Fixed
