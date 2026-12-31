@@ -1,4 +1,5 @@
 from io import StringIO
+from unittest import skipUnless
 
 from django.conf import settings as django_settings
 from django.contrib.auth.models import User
@@ -210,6 +211,7 @@ class PasswordLoginTests(TestCase):
     def assertLoggedIn(self, expected, client=None):
         self.assertEqual("_auth_user_id" in (client or self.client).session, expected)
 
+    @skipUnless(django_settings.FRONTEND_ENABLED, "frontend not enabled")
     def test_login_page_refuses_the_password_and_hides_the_form(self):
         self.client.post("/login/", self.credentials)
         self.assertLoggedIn(False)
@@ -217,6 +219,7 @@ class PasswordLoginTests(TestCase):
         self.assertNotContains(page, 'name="password"')
         self.assertContains(page, "emergency_link")
 
+    @skipUnless(django_settings.FRONTEND_ENABLED, "frontend not enabled")
     def test_login_page_accepts_the_password_without_keycloak(self):
         with override_settings(PYOBS_AUTH={**_KEYCLOAK, "SERVER_URL": ""}):
             self.assertContains(self.client.get("/login/"), 'name="password"')
