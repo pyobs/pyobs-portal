@@ -23,6 +23,11 @@ class ProjectAdmin(admin.ModelAdmin):
         return format_usage(*usage_for_project(obj))
 
 
+@admin.register(Reservation)
+class ReservationAdmin(admin.ModelAdmin):
+    list_display = ["start", "end", "reason", "contact", "cameras_unplugged"]
+
+
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
     list_display = ["code", "name", "project", "duration", "priority"]

@@ -4,7 +4,7 @@ import sys
 from unittest import skipUnless
 
 from django.conf import settings
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.templatetags.static import static
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import clear_script_prefix, reverse, set_script_prefix
@@ -29,6 +29,37 @@ class LoginNextTests(TestCase):
                 )
                 self.assertEqual(response.status_code, 302)
                 self.assertEqual(response["Location"], expected)
+
+
+@skipUnless(settings.FRONTEND_ENABLED, "frontend not enabled")
+@override_settings(
+    RESERVATIONS_ENABLED=True,
+    RESERVATION_WARMUP_MINUTES=45.0,
+    STORAGES={"staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}},
+)
+class ReservationsPageTests(TestCase):
+    def test_only_managers_see_the_form(self) -> None:
+        user = User.objects.create_user("someone")
+        self.client.force_login(user)
+        response = self.client.get(reverse("frontend:reservations"))
+        self.assertContains(response, "reservations-table")
+        self.assertNotContains(response, "reservation-form")
+
+        user.groups.add(Group.objects.create(name="reservations"))
+        response = self.client.get(reverse("frontend:reservations"))
+        self.assertContains(response, "reservation-form")
+        self.assertContains(response, "(45 min before the start")
+
+    def test_requires_login(self) -> None:
+        self.assertEqual(self.client.get(reverse("frontend:reservations")).status_code, 302)
+
+    def test_link_and_page_only_if_enabled(self) -> None:
+        self.client.force_login(User.objects.create_user("someone"))
+        url = reverse("frontend:reservations")
+        self.assertContains(self.client.get(reverse("frontend:dashboard")), f'href="{url}"')
+        with override_settings(RESERVATIONS_ENABLED=False):
+            self.assertNotContains(self.client.get(reverse("frontend:dashboard")), f'href="{url}"')
+            self.assertEqual(self.client.get(url).status_code, 404)
 
 
 @skipUnless(settings.FRONTEND_ENABLED, "frontend not enabled")

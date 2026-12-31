@@ -157,6 +157,13 @@
           <i class="bi bi-grid-fill" style="font-size:0.8rem"></i>
           Dashboard
         </a>
+        {% if reservations_enabled %}
+        <a href="{% url 'frontend:reservations' %}"
+           class="sidebar-link d-flex align-items-center gap-2 px-2 py-2 {% if active == 'reservations' %}active{% endif %}">
+          <i class="bi bi-calendar-event" style="font-size:0.8rem"></i>
+          Reservations
+        </a>
+        {% endif %}
       </div>
 
       <div class="px-2 pb-1 d-flex align-items-center justify-content-between">

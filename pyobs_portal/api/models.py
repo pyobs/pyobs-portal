@@ -1,5 +1,7 @@
+import datetime
 import logging
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
@@ -162,3 +164,39 @@ class Observation(models.Model):
 
     class Meta:
         ordering = ["start"]
+
+
+class Reservation(models.Model):
+    """Time in which the telescope is used without the robot, e.g. for a public night.
+
+    For planning only: pyobs-core keeps the blocked time free, but a reservation doesn't decide who is
+    in control of the telescope.
+    """
+
+    start = models.DateTimeField(help_text="UTC, inclusive.")
+    end = models.DateTimeField(help_text="UTC, exclusive.")
+    reason = models.CharField(max_length=200)
+    contact = models.CharField(max_length=200)
+    # Default True, since a wrong guess in this direction only costs time.
+    cameras_unplugged = models.BooleanField(
+        default=True,
+        help_text="Cameras will be unplugged or used with other software, so they are warmed up before the start.",
+    )
+    created_by = models.ForeignKey(User, null=True, blank=True, editable=False, on_delete=models.SET_NULL)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["start"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(start__lt=models.F("end")), name="reservation_order"),
+        ]
+
+    def __str__(self):
+        return f"{self.start:%Y-%m-%d %H:%M} to {self.end:%Y-%m-%d %H:%M}: {self.reason}"
+
+    @property
+    def blocked_start(self) -> datetime.datetime:
+        """Start of the time to keep free, which includes warming up the cameras if necessary."""
+        if not self.cameras_unplugged:
+            return self.start
+        return self.start - datetime.timedelta(minutes=settings.RESERVATION_WARMUP_MINUTES)
