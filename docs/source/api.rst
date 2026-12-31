@@ -3,7 +3,8 @@ REST API Reference
 
 Mounted under ``/api/``. Authentication is via token (``Authorization: Token <token>``), Django
 session cookie, or a Keycloak Bearer token (if configured, see :doc:`configuration`). Obtain a
-static token at ``/api-token-auth/``.
+static token at ``/api-token-auth/`` (only while password logins are on), or let an admin create one
+in ``/admin/``.
 
 Core resources
 **************

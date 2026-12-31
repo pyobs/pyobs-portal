@@ -4,9 +4,31 @@ import sys
 from unittest import skipUnless
 
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.templatetags.static import static
-from django.test import SimpleTestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import clear_script_prefix, reverse, set_script_prefix
+
+
+@skipUnless(settings.FRONTEND_ENABLED, "frontend not enabled")
+@override_settings(PYOBS_AUTH={**settings.PYOBS_AUTH, "PASSWORD_LOGIN": True})
+class LoginNextTests(TestCase):
+    def test_login_only_redirects_to_local_targets(self) -> None:
+        User.objects.create_user("someone", password="testpass")
+        for next_url, expected in [
+            ("/tasks/?page=2&q=a", "/tasks/?page=2&q=a"),
+            ("", "/"),
+            ("https://evil.example.org/", "/"),
+            ("//evil.example.org/", "/"),
+            ("/\\evil.example.org/", "/"),
+        ]:
+            with self.subTest(next_url):
+                response = self.client.post(
+                    reverse("frontend:login"),
+                    {"username": "someone", "password": "testpass", "next": next_url},
+                )
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response["Location"], expected)
 
 
 @skipUnless(settings.FRONTEND_ENABLED, "frontend not enabled")
