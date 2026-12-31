@@ -133,6 +133,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "pyobs_portal.frontend.context_processors.pyobs_logo",
                 "pyobs_portal.frontend.context_processors.keycloak",
+                "pyobs_portal.frontend.context_processors.reservations",
                 "pyobs_portal.frontend.context_processors.portal_version",
             ],
         },
@@ -320,6 +321,12 @@ ARCHIVE_TOKEN = os.environ.get("ARCHIVE_TOKEN", "")
 # input -- no error anywhere in the chain.
 WEBADMIN_URL = os.environ.get("WEBADMIN_URL", "")
 WEBADMIN_TOKEN = os.environ.get("WEBADMIN_TOKEN", "")
+
+# Reservations of the telescope, off by default. While off, there is no page, nobody can add any and
+# the API returns an empty list.
+RESERVATIONS_ENABLED = os.environ.get("RESERVATIONS_ENABLED", "0") == "1"
+# Time kept free before a reservation for which the cameras will be unplugged, to warm them up.
+RESERVATION_WARMUP_MINUTES = float(os.environ.get("RESERVATION_WARMUP_MINUTES") or 45)
 
 # Default constraints/merits pre-filled when creating a new task in the
 # web frontend.  Set via JSON env vars, e.g.:

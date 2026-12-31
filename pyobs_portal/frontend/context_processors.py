@@ -53,3 +53,7 @@ def pyobs_logo(request):
         "pyobs_logo_light_url": getattr(settings, "PYOBS_LOGO_LIGHT_URL", None) or static("img/pyobs-logo-light.gif"),
         "pyobs_logo_dark_url": getattr(settings, "PYOBS_LOGO_DARK_URL", None) or static("img/pyobs-logo-dark.gif"),
     }
+
+
+def reservations(request):
+    return {"reservations_enabled": settings.RESERVATIONS_ENABLED}

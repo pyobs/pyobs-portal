@@ -45,11 +45,20 @@ Core resources
 ``POST`` ``/api/cancel_observations/``
     Cancel one or more pending/in-progress observations.
 
+``GET``/``POST`` ``/api/reservations/``, ``GET``/``PUT``/``PATCH``/``DELETE`` ``/api/reservations/<id>/``
+    Times in which the telescope is used without the robot. Readable by every user, writable by
+    admins and members of the Django group ``reservations`` (see :doc:`configuration`). Lists
+    current and future ones, all with ``?all=true``. Fields: ``start``, ``end``, ``reason``,
+    ``contact`` and ``cameras_unplugged`` (default ``true``). ``blocked_start`` and
+    ``blocked_end`` (read-only) are the time the robot has to keep free: if the cameras will be
+    unplugged, it starts ``RESERVATION_WARMUP_MINUTES`` earlier. Reservations must not overlap each
+    other. Without ``RESERVATIONS_ENABLED`` the list is empty and nothing can be written.
+
 Introspection and helpers
 ****************************
 
 ``GET`` ``/api/me/``
-    Current user info, including ``restricted`` (see :doc:`configuration`).
+    Current user info, including ``can_manage_reservations`` and ``restricted`` (see :doc:`configuration`).
 
 ``GET`` ``/api/last_task_update/``, ``GET`` ``/api/last_observation_update/``
     Timestamp of the last change, for the frontend's polling.

@@ -59,6 +59,9 @@ The same task as live-validated YAML:
 - **Restricted users** — with restrictions enabled (see :doc:`configuration`), the task editor
   adds missing global constraints as locked cards ("global limit", no remove button), bounds
   inputs to the allowed range, requires a target and lists rejected fields above the form.
+- **Reservations** — with ``RESERVATIONS_ENABLED=1`` (see :doc:`configuration`): times in which the telescope is used without the robot, e.g. for a public
+  night. Entered in the local time zone of the browser and shown with UTC. Everyone can see them,
+  admins and users with the role ``portal-reservations`` can add, change and delete them.
 - **Admin panel** — superusers can manage users (including password changes) and projects at
   ``/admin-panel/``, including each project's time allocation in hours (empty = unlimited).
 - **Time allocation** — the dashboard shows used / allocated hours per project. Projects whose

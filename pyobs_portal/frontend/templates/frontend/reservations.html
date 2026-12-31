@@ -1,0 +1,87 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+
+{% block title %}Reservations — pyobs Robotic{% endblock %}
+
+{% block content %}
+<h4 class="mb-2">Reservations</h4>
+<p class="text-secondary small">
+  Times in which the telescope is used without the robot. Times are in your local time zone
+  (<span id="timezone"></span>), with UTC below.
+</p>
+
+{% if can_manage %}
+<form class="card border-secondary mb-3" id="reservation-form">
+  <div class="card-header" id="form-title">New reservation</div>
+  <div class="card-body">
+    <div class="row g-2">
+      <div class="col-12 col-md-3">
+        <label class="form-label small text-secondary mb-1" for="res-start">Start</label>
+        <input type="datetime-local" required class="form-control form-control-sm" id="res-start">
+        <div class="form-text" id="res-start-utc"></div>
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label small text-secondary mb-1" for="res-end">End</label>
+        <input type="datetime-local" required class="form-control form-control-sm" id="res-end">
+        <div class="form-text" id="res-end-utc"></div>
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label small text-secondary mb-1" for="res-reason">Reason</label>
+        <input type="text" required maxlength="200" class="form-control form-control-sm" id="res-reason" placeholder="Public night">
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label small text-secondary mb-1" for="res-contact">Contact</label>
+        <input type="text" required maxlength="200" class="form-control form-control-sm" id="res-contact" placeholder="Name, phone">
+      </div>
+      <div class="col-12">
+        <div class="form-check">
+          <input type="radio" class="form-check-input" name="res-cameras" id="res-unplugged" checked>
+          <label class="form-check-label small" for="res-unplugged">
+            Cameras will be unplugged or used with other software ({{ warmup_minutes|floatformat }} min before the start are kept free for warming up)
+          </label>
+        </div>
+        <div class="form-check">
+          <input type="radio" class="form-check-input" name="res-cameras" id="res-connected">
+          <label class="form-check-label small" for="res-connected">Cameras stay connected</label>
+        </div>
+      </div>
+      <div class="col-12">
+        <button type="submit" class="btn btn-sm btn-primary" id="btn-save">Add</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="btn-cancel">Cancel</button>
+        <span id="form-status" class="small ms-2"></span>
+      </div>
+    </div>
+  </div>
+</form>
+{% endif %}
+
+<div class="form-check mb-2">
+  <input type="checkbox" class="form-check-input" id="show-past">
+  <label class="form-check-label small" for="show-past">Show past reservations</label>
+</div>
+
+<div class="card border-secondary">
+  <div class="card-body p-0 table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead>
+        <tr class="text-muted small">
+          <th class="ps-3">Start</th>
+          <th>End</th>
+          <th>Robot stays away from</th>
+          <th>Reason</th>
+          <th>Contact</th>
+          <th>Cameras</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="reservations-table">
+        <tr><td colspan="7" class="ps-3 text-muted">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'frontend/js/reservations.js' %}"></script>
+{% endblock %}

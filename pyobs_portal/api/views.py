@@ -22,12 +22,13 @@ from django_filters.rest_framework import DjangoFilterBackend
 
 from . import allocation, archive, restrictions, schema
 from .filters import ObservationFilter
-from .models import Task, Observation, ObservationState, Project
-from .permissions import IsSuperUser
+from .models import Task, Observation, ObservationState, Project, Reservation
+from .permissions import IsSuperUser, ReservationPermission, can_manage_reservations
 from .serializers import (
     TaskSerializer,
     ObservationSerializer,
     ProjectSerializer,
+    ReservationSerializer,
     UserSerializer,
 )
 
@@ -315,6 +316,35 @@ class CancelObservations(APIView):
         return Response({})
 
 
+def _reservations():
+    # Empty instead of a 404 while disabled, so that pyobs-core can tell "none" from "portal not reachable".
+    return Reservation.objects.all() if settings.RESERVATIONS_ENABLED else Reservation.objects.none()
+
+
+class ReservationList(generics.ListCreateAPIView):
+    """Current and future reservations, or all of them with ?all=true."""
+
+    permission_classes = [ReservationPermission]
+    serializer_class = ReservationSerializer
+
+    def get_queryset(self):
+        queryset = _reservations()
+        if self.request.query_params.get("all") != "true":
+            queryset = queryset.filter(end__gt=timezone.now())
+        return queryset
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
+
+class ReservationDetail(generics.RetrieveUpdateDestroyAPIView):
+    permission_classes = [ReservationPermission]
+    serializer_class = ReservationSerializer
+
+    def get_queryset(self):
+        return _reservations()
+
+
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def me(request):
@@ -325,6 +355,7 @@ def me(request):
             "email": request.user.email,
             "is_superuser": request.user.is_superuser,
             "restricted": restrictions.is_restricted(request.user),
+            "can_manage_reservations": can_manage_reservations(request.user),
         }
     )
 

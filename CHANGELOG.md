@@ -9,6 +9,10 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+### Added
+
+- Reservations, off by default (`RESERVATIONS_ENABLED=1`): times in which the telescope is used without the robot, with a page at `/reservations/` and an API at `/api/reservations/`. Everyone logged in can see them. Admins and users with the new Keycloak client role `portal-reservations` can change them. If the cameras will be unplugged, the time to warm them up is blocked, too (`RESERVATION_WARMUP_MINUTES`, default 45). The scheduler doesn't use the reservations yet, that needs a later pyobs-core.
+
 ## [2.9.0] - 2026-12-31
 
 ### Changed

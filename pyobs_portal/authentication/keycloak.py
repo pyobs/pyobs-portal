@@ -16,6 +16,8 @@ does NOT set `is_staff` - that's the separate flag that unlocks the raw Django a
 superuser checks. It has a role of its own, `django-admin` (see pyobs_auth.roles), which sets both
 flags, since staff without superuser gets an empty admin.
 
+The `portal-reservations` client role is synced the same way, into the Django group "reservations".
+
 Sharp edge, by design: since `is_superuser` is unconditionally re-derived from the role on every
 resolve, a locally-promoted superuser (`createsuperuser`, Django admin) who also has a linked
 Keycloak identity gets demoted at their next login/refresh if they hold neither role in
@@ -33,6 +35,7 @@ from pyobs_auth.roles import DJANGO_ADMIN_ROLE, has_client_role, issued_to_this_
 from pyobs_portal.authentication.models import KeycloakIdentity
 
 PORTAL_ADMIN_CLIENT_ROLE = "portal-admin"
+RESERVATIONS_CLIENT_ROLE = "portal-reservations"
 
 
 def resolve_user(claims: dict[str, Any]) -> User | None:
@@ -72,7 +75,25 @@ def resolve_user(claims: dict[str, Any]) -> User | None:
         user.save(update_fields=["is_superuser", "is_staff"])
 
     _sync_unrestricted_group(user, claims)
+    _sync_reservations_group(user, claims)
     return user
+
+
+def _sync_reservations_group(user: User, claims: dict[str, Any]) -> None:
+    """Mirror the `portal-reservations` client role into the Django group "reservations".
+
+    Tokens issued to another client may lack the role without it having been revoked, so they change
+    nothing.
+    """
+    from pyobs_portal.api.permissions import RESERVATIONS_GROUP
+
+    if not issued_to_this_service(claims):
+        return
+    group, _ = Group.objects.get_or_create(name=RESERVATIONS_GROUP)
+    if has_client_role(claims, RESERVATIONS_CLIENT_ROLE):
+        user.groups.add(group)
+    else:
+        user.groups.remove(group)
 
 
 def _sync_unrestricted_group(user: User, claims: dict[str, Any]) -> None:
