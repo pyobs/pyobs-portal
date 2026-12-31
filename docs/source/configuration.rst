@@ -82,8 +82,9 @@ to ``pyobs_portal/local_settings.py`` for local overrides, or set the following 
     admin.
 
 ``KEYCLOAK_SERVER_URL`` (default: empty)
-    Keycloak login — an optional addon on top of local Django username/password and token auth;
-    unset disables it.
+    Keycloak login, unset disables it. Once configured it replaces local passwords (see
+    ``PASSWORD_LOGIN``), API tokens keep working. The client role ``portal-admin`` makes a user a
+    portal admin, ``django-admin`` also opens ``/admin/``.
 
 ``KEYCLOAK_REALM`` (default: ``pyobs``)
     Keycloak realm.
@@ -98,6 +99,11 @@ to ``pyobs_portal/local_settings.py`` for local overrides, or set the following 
     Optional one-click IdP login: hint passed to Keycloak as ``kc_idp_hint`` (skips its
     login/IdP-selection page) and the label for the login page's IdP button, e.g. ``gwdg`` /
     ``GWDG``.
+
+``PASSWORD_LOGIN`` (default: empty)
+    Whether local passwords are accepted. Empty: only while Keycloak is not configured. ``1`` or
+    ``0`` decides it either way. If Keycloak is down, ``manage.py emergency_link --username <name>``
+    on the server prints a login link that works once.
 
 ``ADMIN_USERNAME`` / ``ADMIN_PASSWORD_HASH`` (default: empty)
     Settings-configured superuser, synced after every ``migrate``; leave unset to use
