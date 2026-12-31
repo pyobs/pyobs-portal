@@ -9,6 +9,10 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+### Changed
+
+- Reservations have no contact any more, the page and the API (`created_by`) show who made them instead. Existing contacts are deleted by the migration.
+
 ## [2.9.1] - 2026-12-31
 
 ### Added

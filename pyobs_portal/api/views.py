@@ -318,7 +318,7 @@ class CancelObservations(APIView):
 
 def _reservations():
     # Empty instead of a 404 while disabled, so that pyobs-core can tell "none" from "portal not reachable".
-    return Reservation.objects.all() if settings.RESERVATIONS_ENABLED else Reservation.objects.none()
+    return Reservation.objects.select_related("created_by") if settings.RESERVATIONS_ENABLED else Reservation.objects.none()
 
 
 class ReservationList(generics.ListCreateAPIView):

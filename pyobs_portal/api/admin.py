@@ -25,7 +25,7 @@ class ProjectAdmin(admin.ModelAdmin):
 
 @admin.register(Reservation)
 class ReservationAdmin(admin.ModelAdmin):
-    list_display = ["start", "end", "reason", "contact", "cameras_unplugged"]
+    list_display = ["start", "end", "reason", "created_by", "cameras_unplugged"]
 
 
 @admin.register(Task)

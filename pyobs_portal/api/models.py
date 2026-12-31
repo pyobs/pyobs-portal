@@ -176,7 +176,6 @@ class Reservation(models.Model):
     start = models.DateTimeField(help_text="UTC, inclusive.")
     end = models.DateTimeField(help_text="UTC, exclusive.")
     reason = models.CharField(max_length=200)
-    contact = models.CharField(max_length=200)
     # Default True, since a wrong guess in this direction only costs time.
     cameras_unplugged = models.BooleanField(
         default=True,
