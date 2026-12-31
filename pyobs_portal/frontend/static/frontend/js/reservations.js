@@ -87,7 +87,7 @@ async function loadReservations() {
       tr.appendChild(timeCell(reservation.end));
       tr.appendChild(textCell(formatLocal(reservation.blocked_start), "text-nowrap"));
       tr.appendChild(textCell(reservation.reason));
-      tr.appendChild(textCell(reservation.contact));
+      tr.appendChild(textCell(reservation.created_by ?? ""));
       tr.appendChild(textCell(reservation.cameras_unplugged ? "unplugged" : "stay connected"));
       const actions = textCell("", "text-nowrap text-end pe-3");
       if (reservationForm) {
@@ -140,7 +140,6 @@ function editReservation(reservation) {
   document.getElementById("res-start").value = toLocalInput(new Date(reservation.start));
   document.getElementById("res-end").value = toLocalInput(new Date(reservation.end));
   document.getElementById("res-reason").value = reservation.reason;
-  document.getElementById("res-contact").value = reservation.contact;
   document.getElementById("res-unplugged").checked = reservation.cameras_unplugged;
   document.getElementById("res-connected").checked = !reservation.cameras_unplugged;
   setFormMode(reservation.id);
@@ -154,7 +153,6 @@ async function saveReservation(event) {
     start: new Date(document.getElementById("res-start").value).toISOString(),
     end: new Date(document.getElementById("res-end").value).toISOString(),
     reason: document.getElementById("res-reason").value,
-    contact: document.getElementById("res-contact").value,
     cameras_unplugged: document.getElementById("res-unplugged").checked,
   };
   const isNew = editedReservation === null;

@@ -37,13 +37,12 @@ class ReservationTests(TestCase):
             "start": self.at(start).isoformat(),
             "end": self.at(end).isoformat(),
             "reason": "Public night",
-            "contact": "Somebody",
             **kwargs,
         }
 
     def create(self, start=1, end=3, **kwargs):
         return Reservation.objects.create(
-            start=self.at(start), end=self.at(end), reason="Students", contact="Somebody", **kwargs
+            start=self.at(start), end=self.at(end), reason="Students", **kwargs
         )
 
     def post(self, *args, **kwargs):
@@ -58,6 +57,16 @@ class ReservationTests(TestCase):
         )
         self.assertEqual(parse_datetime(response.data["blocked_end"]), self.at(3))
         self.assertEqual(Reservation.objects.get().created_by, self.manager)
+
+    def test_says_who_made_it_and_nobody_can_change_that(self):
+        response = self.post(created_by="somebody")
+        self.assertEqual(response.data["created_by"], "manager")
+        admin = User.objects.create(username="admin", is_superuser=True)
+        url = f"{URL}{response.data['id']}/"
+        response = self.client_for(admin).patch(url, {"reason": "Other", "created_by": "admin"}, format="json")
+        self.assertEqual((response.data["reason"], response.data["created_by"]), ("Other", "manager"))
+        self.manager.delete()
+        self.assertIsNone(self.client_for(admin).get(url).data["created_by"])
 
     def test_no_warmup_if_cameras_stay_connected(self):
         response = self.post(cameras_unplugged=False)

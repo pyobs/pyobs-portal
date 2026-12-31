@@ -408,6 +408,7 @@ class TaskSerializer(serializers.ModelSerializer):
 class ReservationSerializer(serializers.ModelSerializer):
     blocked_start = serializers.DateTimeField(read_only=True)
     blocked_end = serializers.DateTimeField(source="end", read_only=True)
+    created_by = serializers.SlugRelatedField(slug_field="username", read_only=True)
 
     class Meta:
         model = Reservation
@@ -418,8 +419,8 @@ class ReservationSerializer(serializers.ModelSerializer):
             "blocked_start",
             "blocked_end",
             "reason",
-            "contact",
             "cameras_unplugged",
+            "created_by",
         )
 
     def validate(self, attrs):
