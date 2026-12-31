@@ -12,7 +12,7 @@ const reservation = {
   blocked_start: new Date(2027, 0, 15, 19, 15).toISOString(),
   blocked_end: END.toISOString(),
   reason: "<b>Public</b> night",
-  contact: "Somebody",
+  created_by: "Somebody",
   cameras_unplugged: false,
 };
 
@@ -37,19 +37,25 @@ describe("reservations", () => {
     expect(table().querySelector("b")).toBeNull();
   });
 
+  it("shows a reservation of a deleted user", async () => {
+    list.mockResolvedValue([{ ...reservation, created_by: null }]);
+    field("show-past").dispatchEvent(new Event("change"));
+    await vi.waitFor(() => expect(table().textContent).not.toContain("Somebody"));
+    expect(table().textContent).not.toContain("null");
+  });
+
   it("sends local input as UTC", async () => {
     field("res-start").value = "2027-01-15T20:00";
     field("res-start").dispatchEvent(new Event("input"));
     expect(field("res-start-utc").textContent).toContain("UTC");
     field("res-end").value = "2027-01-15T23:30";
     field("res-reason").value = "Students";
-    field("res-contact").value = "Me";
     submit();
     await vi.waitFor(() => expect(field("form-status").textContent).toContain("Added"));
     expect(request).toHaveBeenCalledWith("reservations/", {
       method: "POST",
       body: {
-        start: START.toISOString(), end: END.toISOString(), reason: "Students", contact: "Me", cameras_unplugged: true,
+        start: START.toISOString(), end: END.toISOString(), reason: "Students", cameras_unplugged: true,
       },
     });
   });
