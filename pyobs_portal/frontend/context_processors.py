@@ -2,6 +2,7 @@ import tomllib
 
 from django.conf import settings
 from django.templatetags.static import static
+from pyobs_auth import password_login_enabled
 
 
 # Cached for the life of the process: this app isn't installed as a distribution (no
@@ -34,6 +35,7 @@ def keycloak(request):
     """
     pyobs_auth = getattr(settings, "PYOBS_AUTH", {})
     return {
+        "password_login": password_login_enabled(),
         "keycloak_login_enabled": bool(pyobs_auth.get("SERVER_URL")),
         # IdP hint/label for the one-click IdP login button - see PYOBS_AUTH in settings.py.
         # The template additionally gates on keycloak_login_enabled, so IDP_HINT without

@@ -9,6 +9,11 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+### Changed
+
+- Where Keycloak is configured, local passwords are refused, at `/login/`, `/admin/login/` and `/api-token-auth/`. If Keycloak is down, `manage.py emergency_link` prints a one-time login link. `PASSWORD_LOGIN=1` keeps the passwords. API tokens keep working. Everyone has to log in once more after the update. Needs pyobs-auth 2.4.0.
+- The Keycloak client role `django-admin` opens `/admin/`. `portal-admin` still doesn't. Users who log in through Keycloak without it lose access to `/admin/`, also if it was given locally, so assign the role before updating.
+
 ### Added
 
 - Dashboard: step through past and future nights in the schedule timeline. Past nights also show
@@ -40,6 +45,11 @@ Entries for releases before this file existed were generated from commit subject
   migration changes the primary key column and its foreign keys, so back up the database first.
 - Changing the code of an existing task through PUT/PATCH returns 400. Before, it silently inserted
   a copy of the task under the new code.
+
+### Fixed
+
+- Open redirect: `next` is only followed after login if it stays on the same host. Before, a prepared link could
+  send users to another site.
 
 ## [2.8.16] - 2026-12-08
 

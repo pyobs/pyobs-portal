@@ -20,6 +20,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.http import HttpResponsePermanentRedirect
 from django.templatetags.static import static
+from pyobs_auth.views import admin_login
 from rest_framework.authtoken import views
 
 
@@ -29,10 +30,13 @@ def _favicon(request):
 
 
 urlpatterns = [
+    path("admin/login/", admin_login),
     path("admin/", admin.site.urls),
     path("api/", include("pyobs_portal.api.urls")),
     path("api/instruments/", include("pyobs_portal.instruments.urls")),
     path("api-token-auth/", views.obtain_auth_token),
+    # also without the frontend: the admin needs it once password logins are off
+    path("accounts/keycloak/", include("pyobs_auth.urls")),
 ]
 
 if settings.FRONTEND_ENABLED:
@@ -42,5 +46,4 @@ if settings.FRONTEND_ENABLED:
         # that's what collects this icon into STATIC_ROOT.
         path("favicon.ico", _favicon),
         path("", include("pyobs_portal.frontend.urls")),
-        path("accounts/keycloak/", include("pyobs_auth.urls")),
     ]

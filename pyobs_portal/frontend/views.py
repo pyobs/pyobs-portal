@@ -1,7 +1,10 @@
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.http import HttpResponseRedirect
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods
+from pyobs_auth import safe_next_url
 
 
 def login_view(request):
@@ -12,7 +15,10 @@ def login_view(request):
         user = authenticate(request, username=username, password=password)
         if user is not None:
             login(request, user)
-            return redirect(request.POST.get("next") or "frontend:dashboard")
+            next_url = safe_next_url(
+                request, request.POST.get("next"), reverse("frontend:dashboard")
+            )
+            return HttpResponseRedirect(next_url)
         error = True
     return render(
         request,
