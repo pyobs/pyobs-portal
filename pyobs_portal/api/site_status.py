@@ -5,7 +5,7 @@ observation of a project the user may not see is only "another project": no name
 """
 
 import time
-from datetime import datetime, timezone as dt_timezone
+from datetime import datetime, timedelta, timezone as dt_timezone
 from typing import Any
 
 from django.conf import settings
@@ -15,6 +15,10 @@ from django.utils import timezone
 
 from . import webadmin
 from .models import Observation, ObservationState, Reservation
+
+# The end of a running observation is what the mastermind estimated at its start, and it may take longer. The same as in
+# the app (OBSERVATION_GRACE_MS in pyobs-web-client).
+_OBSERVATION_GRACE = timedelta(minutes=30)
 
 _ROOFS_KEY = "pyobs_portal.api.site_status.roofs"
 _ROOFS_TTL = 30  # seconds
@@ -43,12 +47,13 @@ _MOTION_TO_ROOF = {
 def telescope(user: User) -> dict[str, Any]:
     """{"state": "observing" | "reserved" | "idle", "until": end, "task": {"id", "name"} or None}.
 
-    "task" is only there while observing, and None if the user may not see its project.
+    "task" is only there while observing, and None if the user may not see its project. "until" is an estimate then, and can
+    have passed already.
     """
     now = timezone.now()
     # Not only the state: a mastermind that crashed can leave an observation in_progress forever.
     obs = (
-        Observation.objects.filter(state=ObservationState.IN_PROGRESS, start__lte=now, end__gt=now)
+        Observation.objects.filter(state=ObservationState.IN_PROGRESS, start__lte=now, end__gt=now - _OBSERVATION_GRACE)
         .select_related("task__project")
         .order_by("-start")
         .first()

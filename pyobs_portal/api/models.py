@@ -199,3 +199,35 @@ class Reservation(models.Model):
         if not self.cameras_unplugged:
             return self.start
         return self.start - datetime.timedelta(minutes=settings.RESERVATION_WARMUP_MINUTES)
+
+
+class PushDevice(models.Model):
+    """A phone with the app that gets the notifications of a user (see push.py)."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="push_devices")
+    # From Firebase, one per installation of the app. Secret: never logged or sent back.
+    token = models.CharField(max_length=512, unique=True)
+    site = models.CharField(max_length=253)
+    site_name = models.CharField(max_length=60, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"Device of {self.user.username}"
+
+
+class NotificationSettings(models.Model):
+    """What a user wants to be told about the observations of their projects. Without a row, the defaults apply."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="notification_settings")
+    started = models.BooleanField(default=False)
+    completed = models.BooleanField(default=True)
+    failed = models.BooleanField(default=True)
+    aborted = models.BooleanField(default=True)
+    muted = models.ManyToManyField(Project, blank=True, related_name="+")
+
+    class Meta:
+        verbose_name_plural = "notification settings"
+
+    def __str__(self) -> str:
+        return f"Notifications of {self.user.username}"

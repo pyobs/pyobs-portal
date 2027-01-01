@@ -14,7 +14,8 @@ Someone with an account for the portal, but not for web-admin, sees in the app w
 
 - `GET /api/status/`, for every signed-in user, not public.
 - An observation of a project that the user may not see is only "another project": its end, but no name, project, target or number.
-- "Observing" needs an observation in `in_progress` whose time is now. A crashed mastermind can leave old ones in that state.
+- "Observing" needs an observation in `in_progress` whose time is now, or whose end passed less than 30 min ago: the end is
+  only an estimate. Not without a limit, since a crashed mastermind can leave old ones in that state.
 - A reservation counts if nothing is being observed. Its reason is not repeated here.
 - The roof comes from web-admin's `/api/state/`, with the token the portal has already (`WEBADMIN_TOKEN`). The modules are found by their interface
   `IRoof`, so there is no new setting.

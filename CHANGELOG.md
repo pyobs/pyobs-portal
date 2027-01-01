@@ -11,6 +11,16 @@ Entries for releases before this file existed were generated from commit subject
 
 ### Added
 
+- Push notifications for the app when an observation of one of the user's projects has finished, failed or was aborted, and optionally when it starts. Off without `FIREBASE_CREDENTIALS_FILE`. New: `/api/push_devices/` and `/api/notifications/`
+
+### Fixed
+
+- `GET /api/status/`: an observation that takes longer than estimated counts as observing for up to 30 more minutes. Before, the telescope was idle from the estimated end on
+
+## [2.11.3] - 2027-01-01
+
+### Added
+
 - `GET /api/status/`: whether the telescope is observing, reserved or idle, and the state of the roof (from pyobs-web-admin), for every user with an account. Observations of projects that the user may not see are not named
 
 ## [2.11.1] - 2027-01-01

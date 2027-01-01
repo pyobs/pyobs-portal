@@ -322,6 +322,10 @@ ARCHIVE_TOKEN = os.environ.get("ARCHIVE_TOKEN", "")
 WEBADMIN_URL = os.environ.get("WEBADMIN_URL", "")
 WEBADMIN_TOKEN = os.environ.get("WEBADMIN_TOKEN", "")
 
+# Push notifications for the app (api/push.py), off by default. The file with the key of a Firebase service account, which
+# only needs to be allowed to send messages. Read by the Celery worker.
+FIREBASE_CREDENTIALS_FILE = os.environ.get("FIREBASE_CREDENTIALS_FILE", "")
+
 # Reservations of the telescope, off by default. While off, there is no page, nobody can add any and
 # the API returns an empty list.
 RESERVATIONS_ENABLED = os.environ.get("RESERVATIONS_ENABLED", "0") == "1"

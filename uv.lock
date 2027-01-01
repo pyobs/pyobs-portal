@@ -3017,7 +3017,7 @@ full = [
 
 [[package]]
 name = "pyobs-portal"
-version = "2.11.3"
+version = "2.12.0"
 source = { editable = "." }
 dependencies = [
     { name = "apscheduler" },
@@ -3029,6 +3029,7 @@ dependencies = [
     { name = "django-extensions" },
     { name = "django-filter" },
     { name = "djangorestframework" },
+    { name = "firebase-admin" },
     { name = "gunicorn" },
     { name = "psycopg2-binary" },
     { name = "pyobs-auth" },
@@ -3058,6 +3059,7 @@ requires-dist = [
     { name = "django-extensions", specifier = ">=4.1" },
     { name = "django-filter", specifier = ">=26.1" },
     { name = "djangorestframework", specifier = ">=3.17.1" },
+    { name = "firebase-admin", specifier = ">=7.1.0" },
     { name = "gunicorn", specifier = ">=26.0.0" },
     { name = "psycopg2-binary", specifier = ">=2.9.12" },
     { name = "pyobs-auth", specifier = ">=2.4.0" },

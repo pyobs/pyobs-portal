@@ -1,6 +1,6 @@
 import logging
 
-from django.db.models.signals import post_delete, post_save, pre_delete
+from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
 
@@ -35,6 +35,26 @@ def cancel_pending_observations_on_deactivate(sender, instance: Task, **kwargs) 
 @receiver(pre_delete, sender=Task)
 def cancel_pending_observations_on_delete(sender, instance: Task, **kwargs) -> None:
     cancel_pending_observations(instance)
+
+
+# ── Notifications (push.py) ──────────────────────────────────────────────────
+
+
+@receiver(pre_save, sender=Observation)
+def remember_observation_state(sender, instance: Observation, **kwargs) -> None:
+    """The state in the database, for notify_on_observation. Not read for the pending ones of a new schedule."""
+    from . import push
+
+    instance._state_before = None
+    if push.enabled() and instance.pk and instance.state in push.EVENTS:
+        instance._state_before = Observation.objects.filter(pk=instance.pk).values_list("state", flat=True).first()
+
+
+@receiver(post_save, sender=Observation)
+def notify_on_observation(sender, instance: Observation, **kwargs) -> None:
+    from . import push
+
+    push.observation_changed(instance, instance._state_before)
 
 
 # ── Project allocation (issue #251) ──────────────────────────────────────────

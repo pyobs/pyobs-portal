@@ -62,10 +62,20 @@ Introspection and helpers
 ``GET`` ``/api/me/``
     Current user info, including ``can_manage_reservations`` and ``restricted`` (see :doc:`configuration`).
 
+``GET``, ``PATCH`` ``/api/notifications/``
+    What the user is told about by push messages in the app: ``events`` (``started``, ``completed``, ``failed``,
+    ``aborted``) and ``projects``, the user's own ones with ``muted``. ``available`` is false if the portal has no
+    ``FIREBASE_CREDENTIALS_FILE``. To change it, send the ``events`` to change, and as ``muted`` the list of the codes of
+    all muted projects.
+
+``POST`` ``/api/push_devices/``, ``/api/push_devices/remove/``
+    Register a device of the user (``token`` from Firebase, ``site`` and optionally ``site_name``, which come back in the
+    messages) or remove it (``token``). A token that another user registered before moves to this one.
+
 ``GET`` ``/api/status/``
     What the telescope is doing, for every user. ``telescope`` has a ``state`` (``observing``, ``reserved`` or ``idle``),
     ``until`` (not if idle) and, while observing, the ``task`` (``id`` and ``name``), which is ``null`` if the user may not
-    see its project. ``roofs`` lists the roof modules with ``name``, ``state`` (``open``, ``closed``, ``moving``, ``error``
+    see its project. ``until`` is an estimate while observing: an observation counts for up to 30 minutes longer. ``roofs`` lists the roof modules with ``name``, ``state`` (``open``, ``closed``, ``moving``, ``error``
     or ``unknown``) and ``updated``, when the module published it. It is empty without a roof or without ``WEBADMIN_URL``,
     and ``null`` if pyobs-web-admin does not answer and it is not known whether there is a roof.
 
