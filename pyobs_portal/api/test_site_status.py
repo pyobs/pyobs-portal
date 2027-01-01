@@ -8,6 +8,7 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework.test import APIClient
 
 from . import site_status, webadmin
@@ -90,6 +91,18 @@ class TelescopeTests(TestCase):
         self.observe(start=-100_000, end=-99_000)
         self.observe(start=5, end=15)
         self.assertEqual(self.telescope(self.admin), {"state": "idle"})
+
+    def test_an_observation_may_take_longer_than_estimated(self):
+        obs = self.observe(start=-60, end=-29)
+        telescope = self.telescope(self.other)
+        self.assertEqual(telescope["state"], "observing")
+        self.assertLess(parse_datetime(telescope["until"]), self.now)
+        Observation.objects.filter(pk=obs.pk).update(end=self.now - timedelta(minutes=31))
+        self.assertEqual(self.telescope(self.other), {"state": "idle"})
+
+    def test_a_finished_observation_ends_at_once(self):
+        self.observe(start=-60, end=-1, state="completed")
+        self.assertEqual(self.telescope(self.other), {"state": "idle"})
 
     def test_other_states_do_not_count(self):
         for value in ("pending", "completed", "failed", "aborted", "canceled"):

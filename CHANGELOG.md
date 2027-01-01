@@ -9,6 +9,12 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+### Fixed
+
+- `GET /api/status/`: an observation that takes longer than estimated counts as observing for up to 30 more minutes. Before, the telescope was idle from the estimated end on
+
+## [2.11.3] - 2027-01-01
+
 ### Added
 
 - `GET /api/status/`: whether the telescope is observing, reserved or idle, and the state of the roof (from pyobs-web-admin), for every user with an account. Observations of projects that the user may not see are not named
