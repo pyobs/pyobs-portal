@@ -9,6 +9,18 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+## [2.13.0] - 2027-01-01
+
+### Added
+
+- `failure_reason` of an observation: a short text why it has failed or was aborted, in the API, in the task's history and in the push notification. Needs a pyobs-core that sends it
+
+### Fixed
+
+- Names and messages in tables, the sidebar and the dashboard are shown as plain text
+
+## [2.12.0] - 2027-01-01
+
 ### Added
 
 - Push notifications for the app when an observation of one of the user's projects has finished, failed or was aborted, and optionally when it starts. Off without `FIREBASE_CREDENTIALS_FILE`. New: `/api/push_devices/` and `/api/notifications/`

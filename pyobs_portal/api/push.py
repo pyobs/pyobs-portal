@@ -4,7 +4,8 @@ signals.py calls observation_changed() when the state of an observation changes.
 Celery task, so that saving an observation never waits for it or fails because of it. A message that cannot be sent is
 lost: it would be of little use later.
 
-Messages go through Google (Firebase Cloud Messaging), so they only have the name of the task, the state and the site.
+Messages go through Google (Firebase Cloud Messaging), so they only have the name of the task, the state, the site
+and the short reason of a failure, which pyobs-core takes from a list of fixed texts.
 """
 
 import functools
@@ -84,12 +85,14 @@ def notify(pk: int, event: str) -> None:
     if not devices:
         return
     title = f"{obs.task.name or obs.task.code}: {event}"
+    reason = obs.failure_reason if event in ("failed", "aborted") else None
     sent, gone, failed = 0, [], 0
     for device in devices:
         # For the app: which page to open.
+        site = device.site_name or device.site
         data = {"type": "observation", "event": event, "site": device.site, "observation": str(obs.pk)}
         try:
-            if _send(device.token, title, device.site_name or device.site, data):
+            if _send(device.token, title, f"{site}: {reason}" if reason else site, data):
                 sent += 1
             else:
                 gone.append(device.pk)

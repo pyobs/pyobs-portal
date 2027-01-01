@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 const source = readFileSync("pyobs_portal/frontend/static/frontend/js/taskeditor.js", "utf8");
-const { loadObservationTable } = new Function(`${source}\nreturn {loadObservationTable};`)();
+const api = readFileSync("pyobs_portal/frontend/static/frontend/js/api.js", "utf8");
+const { escapeHtml } = new Function("BASE_URL", `${api}\nreturn {escapeHtml};`)("/");
+const { loadObservationTable } = new Function("escapeHtml", `${source}\nreturn {loadObservationTable};`)(escapeHtml);
 const pending = { id: 7, state: "pending", start: "2026-10-15T20:00:00Z", end: "2026-10-15T20:01:00Z", target: null };
 let request;
 beforeEach(() => {
@@ -22,6 +24,11 @@ describe("pending observation cancellation", () => {
     await draw([pending, { ...pending, id: 8, state: "in_progress" }]);
     expect(document.querySelectorAll("button")).toHaveLength(1);
     expect(document.querySelectorAll("td")).toHaveLength(10);
+  });
+  it("shows why an observation has failed, as text", async () => {
+    await draw([{ ...pending, state: "failed", failure_reason: "<b>Bad</b> weather" }]);
+    expect(document.querySelectorAll("td")[2].textContent).toBe("failed<b>Bad</b> weather");
+    expect(document.querySelector("b")).toBeNull();
   });
   it("requires confirmation before POST", async () => {
     const button = await draw();

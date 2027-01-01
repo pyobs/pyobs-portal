@@ -121,7 +121,12 @@ function sunBackgrounds(lat, lon, windowStart, windowEnd) {
 }
 
 function projectGroupContent(p) {
-  return `<span title="${p.name}" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;display:inline-block">${p.name}</span>`;
+  // An element, because vis-timeline strips title and style from HTML strings.
+  const span = document.createElement("span");
+  span.title = p.name;
+  span.style.cssText = "max-width:120px;overflow:hidden;text-overflow:ellipsis;display:inline-block";
+  span.textContent = p.name;
+  return span;
 }
 
 function observationItem(obs, projectIdx, taskProject, taskName) {
@@ -138,10 +143,10 @@ function observationItem(obs, projectIdx, taskProject, taskName) {
   return {
     id: `obs-${obs.id}`,
     group: proj,
-    content: name,
+    content: escapeHtml(name),
     start,
     end,
-    title: `<b>${name}</b><br>${start.toUTCString()}<br>→ ${end.toUTCString()}${isFailed ? `<br>${obs.state}` : ""}`,
+    title: `<b>${escapeHtml(name)}</b><br>${start.toUTCString()}<br>→ ${end.toUTCString()}${isFailed ? `<br>${escapeHtml(obs.state)}` : ""}`,
     taskId: obs.task,
     style: isCompleted
       ? "background-color:#4a4e55;border-color:#6c757d;color:#adb5bd;"
@@ -285,7 +290,7 @@ function renderProjects(projects) {
   } else {
     projects.forEach((p) => {
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td>${p.code}</td><td>${p.name}</td><td>${p.priority}</td><td class="text-nowrap"></td>`;
+      tr.innerHTML = `<td>${escapeHtml(p.code)}</td><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.priority)}</td><td class="text-nowrap"></td>`;
       tr.lastElementChild.textContent = formatAllocation(p);
       tr.lastElementChild.insertAdjacentHTML("beforeend", exhaustedBadge(p));
       tbody.appendChild(tr);
@@ -385,7 +390,7 @@ async function loadDashboard() {
     console.error("Dashboard load error:", e);
     lastProjectsKey = null;
     const tbody = document.getElementById("projects-table");
-    if (tbody) tbody.innerHTML = `<tr><td colspan="3" class="text-danger">${e.message}</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="3" class="text-danger">${escapeHtml(e.message)}</td></tr>`;
     setTimelineStatus(`Failed to load: ${e.message}`, true);
   }
 }

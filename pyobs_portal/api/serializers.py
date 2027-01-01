@@ -109,6 +109,7 @@ class ObservationSerializer(serializers.ModelSerializer):
             "target",
             "obsnum",
             "priority",
+            "failure_reason",
             "archive_url",
         ]
 
