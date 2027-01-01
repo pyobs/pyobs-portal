@@ -23,6 +23,11 @@ describe("pending observation cancellation", () => {
     expect(document.querySelectorAll("button")).toHaveLength(1);
     expect(document.querySelectorAll("td")).toHaveLength(10);
   });
+  it("shows why an observation has failed, as text", async () => {
+    await draw([{ ...pending, state: "failed", failure_reason: "<b>Bad</b> weather" }]);
+    expect(document.querySelectorAll("td")[2].textContent).toBe("failed<b>Bad</b> weather");
+    expect(document.querySelector("b")).toBeNull();
+  });
   it("requires confirmation before POST", async () => {
     const button = await draw();
     window.confirm.mockReturnValue(false);

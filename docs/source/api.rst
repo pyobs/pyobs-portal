@@ -32,7 +32,9 @@ Core resources
     List (filtered to accessible projects; includes ``archive_url`` when ``ARCHIVE_URL`` is set) /
     create / retrieve / update observations. ``priority`` is the scheduler's ranking value for the slot at
     planning time (merit times task priority times project priority), or ``null`` if the scheduler did not set
-    one; pyobs-core writes it into the FITS header of the frames of the run. Creating and updating needs
+    one; pyobs-core writes it into the FITS header of the frames of the run. ``failure_reason`` is a short text
+    (at most 100 characters) why an observation has failed or was aborted, or ``null``; it is removed if the state
+    changes to another one. Everyone who may see the observation can read it. Creating and updating needs
     membership in the task's project (or superuser), a public project only grants reading.
 
 ``GET`` ``/api/observations/<id>/frames/``
