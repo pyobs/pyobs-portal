@@ -115,6 +115,26 @@ class ObservationSerializer(serializers.ModelSerializer):
     def get_archive_url(self, obs: Observation) -> str | None:
         return archive.archive_url(obs)
 
+    def validate(self, attrs):
+        """Writes need superuser or membership in the task's project (public only grants read)."""
+        request = self.context.get("request")
+        if request is None or request.user.is_superuser:
+            return attrs
+        user = request.user
+
+        new_task = attrs.get("task")
+        if new_task is not None:
+            project = new_task.project
+            # Hide tasks of private projects the user cannot even see, like an unknown one.
+            if not (project.public or project.users.filter(pk=user.pk).exists()):
+                raise ValidationError({"task": [f'Invalid pk "{new_task.pk}" - object does not exist.']})
+        for task in (new_task, self.instance.task if isinstance(self.instance, Observation) else None):
+            if task is not None and not task.project.users.filter(pk=user.pk).exists():
+                raise PermissionDenied(
+                    f"You are not a member of project {task.project_id}; public projects are read-only."
+                )
+        return attrs
+
 
 _UNSET = object()
 
