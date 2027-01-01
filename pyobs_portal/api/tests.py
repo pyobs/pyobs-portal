@@ -1213,7 +1213,7 @@ class GetModuleClassesTests(SimpleTestCase):
         args, kwargs = mock_get.call_args
         self.assertEqual(args[0], "https://webadmin.example.org/api/modules/classes/")
         self.assertEqual(kwargs["headers"], {"X-Hub-Token": "tok"})
-        self.assertEqual(kwargs["timeout"], 5)
+        self.assertEqual(kwargs["timeout"], 15)
 
     @override_settings(WEBADMIN_URL="https://webadmin.example.org", WEBADMIN_TOKEN="tok")
     @patch("pyobs_portal.api.webadmin.requests.get")
@@ -1382,11 +1382,32 @@ class ModulesImplementingTests(SimpleTestCase):
         classes = [{"name": "broken", "class": "pyobs.does.not.exist.NoSuchClass", "host": "h1"}]
         self.assertEqual(schema_module._modules_implementing(classes, [ICamera]), set())
 
+    def test_interfaces_from_webadmin_work_without_the_driver_package(self):
+        classes = [
+            {"name": "kl4040", "class": "no_such_driver.Camera", "host": "h1", "interfaces": ["IBinning", "ICamera"]}
+        ]
+        self.assertEqual(schema_module._modules_implementing(classes, [ICamera, IBinning]), {"kl4040"})
+        self.assertEqual(schema_module._modules_implementing(classes, [ICamera, ITelescope]), set())
+
+    def test_interfaces_from_webadmin_win_over_the_class(self):
+        # The module runs with the packages on its own host, an installed class here may differ.
+        classes = [{"name": "cam1", "class": "pyobs.modules.camera.DummyCamera", "host": "h1", "interfaces": []}]
+        with patch("pyobs_portal.api.schema.get_class_from_string") as importer:
+            self.assertEqual(schema_module._modules_implementing(classes, [ICamera]), set())
+        importer.assert_not_called()
+
+    def test_unusable_interfaces_fall_back_to_the_class(self):
+        for interfaces in (None, "ICamera", [1]):
+            classes = [
+                {"name": "cam1", "class": "pyobs.modules.camera.DummyCamera", "host": "h1", "interfaces": interfaces}
+            ]
+            self.assertEqual(schema_module._modules_implementing(classes, [ICamera]), {"cam1"}, interfaces)
+
 
 class ModuleRefOptionsTests(SimpleTestCase):
     """`schema.module_ref_options()` (issue #98): {"available": bool, "options": {interface:
-    [module_name, ...]}}, filtered by real `issubclass` checks against classes resolved from
-    web-admin's module-classes response."""
+    [module_name, ...]}}, filtered by the interfaces in web-admin's module-classes response, or by
+    real `issubclass` checks against the classes if it doesn't send any."""
 
     def _tree(self, *interfaces):
         return {
@@ -1456,6 +1477,15 @@ class ModuleRefOptionsTests(SimpleTestCase):
         ]
         result = schema_module.module_ref_options(tree=self._tree("ICamera"))
         self.assertEqual(result, {"available": True, "options": {"ICamera": ["cam1"]}})
+
+    @patch("pyobs_portal.api.schema.webadmin.get_module_classes")
+    def test_interfaces_from_webadmin_work_without_the_driver_package(self, mock_get_classes):
+        mock_get_classes.return_value = [
+            {"name": "kl4040", "class": "no_such_driver.Camera", "host": "h1", "interfaces": ["ICamera", "IGain"]},
+            {"name": "cam1", "class": "pyobs.modules.camera.DummyCamera", "host": "h2"},
+        ]
+        result = schema_module.module_ref_options(tree=self._tree("ICamera", "ITelescope"))
+        self.assertEqual(result, {"available": True, "options": {"ICamera": ["kl4040", "cam1"], "ITelescope": []}})
 
 
 class SchemaModulesApiTests(TestCase):
@@ -1676,6 +1706,18 @@ class ValidateScriptModuleRefTests(SimpleTestCase):
         ]
         result = schema_module.validate_script(self._payload("cam1"))
         self.assertEqual(result, {"valid": True})
+
+    @patch("pyobs_portal.api.schema.webadmin.get_module_classes")
+    def test_module_without_its_driver_package_is_accepted(self, mock_get_classes):
+        mock_get_classes.return_value = [
+            {
+                "name": "kl4040",
+                "class": "no_such_driver.Camera",
+                "host": "h1",
+                "interfaces": ["IBinning", "ICamera", "IExposureTime", "IImageType", "IWindow"],
+            }
+        ]
+        self.assertEqual(schema_module.validate_script(self._payload("kl4040")), {"valid": True})
 
     @patch("pyobs_portal.api.schema.webadmin.get_module_classes")
     def test_module_missing_a_required_interface_is_rejected(self, mock_get_classes):

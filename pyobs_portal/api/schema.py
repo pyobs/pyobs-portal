@@ -20,7 +20,7 @@ import pyobs.robotic.utils.archive as archive_module
 import pyobs.robotic.utils.exptime as exptime_module
 import pyobs.robotic.utils.skyflats.pointing as skyflats_pointing_module
 import pyobs.robotic.utils.skyflats.priorities as skyflats_priorities_module
-from pyobs.interfaces.interface import Interface, get_registered_interface
+from pyobs.interfaces.interface import Interface, registered_interfaces
 from pyobs.object import get_class_from_string
 from pyobs.robotic.scheduler.constraints.constraint import Constraint
 from pyobs.robotic.scheduler.merits.merit import Merit
@@ -347,6 +347,25 @@ def _annotate_module_refs(schema: dict[str, Any], cls: type[BaseModel]) -> dict[
     return schema
 
 
+def _module_interfaces(entry: dict[str, Any]) -> set[str]:
+    """Names of the interfaces that a module from `webadmin.get_module_classes()` implements.
+
+    They come from web-admin, which finds them in the environment the module runs in, so the module's
+    (driver) package doesn't have to be installed here. If web-admin doesn't send them, the class is
+    imported here instead. Empty if that fails, too.
+    """
+    interfaces = entry.get("interfaces")
+    if isinstance(interfaces, list) and all(isinstance(i, str) for i in interfaces):
+        return set(interfaces)
+    try:
+        cls = get_class_from_string(entry["class"])
+    except Exception:
+        return set()
+    if not inspect.isclass(cls):
+        return set()
+    return {name for name, iface in registered_interfaces().items() if issubclass(cls, iface)}
+
+
 def module_ref_options(tree: dict[str, Any] | None = None) -> dict[str, Any]:
     """{"available": bool, "options": {interface_name: [module_name, ...]}} for every
     `x-pyobs-module-ref` interface referenced anywhere in `tree` (a `script_tree()` result;
@@ -360,8 +379,9 @@ def module_ref_options(tree: dict[str, Any] | None = None) -> dict[str, Any]:
     is True, an empty list for some interface genuinely means "no configured module implements
     this", which is then an enforceable error (see `validate_script`'s module-ref check below) --
     unlike the `available: False` case, where an empty list means "we don't know" and nothing
-    should be rejected. A module whose class fails to resolve/import is skipped rather than
-    failing the whole lookup, same defensive style as `_scan_concrete_subclasses`.
+    should be rejected. A module whose interfaces can't be found (see `_module_interfaces`) is
+    skipped rather than failing the whole lookup, same defensive style as
+    `_scan_concrete_subclasses`.
 
     A module name can appear more than once in `webadmin.get_module_classes()`'s fleet-aggregated
     list (once per host, issue #119): a name is included for an interface if *any* of its rows
@@ -390,17 +410,10 @@ def module_ref_options(tree: dict[str, Any] | None = None) -> dict[str, Any]:
     if classes is None:
         return {"available": False, "options": options}
 
-    interfaces = {name: get_registered_interface(name) for name in interface_names}
     for entry in classes:
-        try:
-            cls = get_class_from_string(entry["class"])
-        except Exception:
-            continue
-        if not inspect.isclass(cls):
-            continue
         module_name = entry["name"]
-        for name, iface in interfaces.items():
-            if iface is not None and issubclass(cls, iface) and module_name not in options[name]:
+        for name in interface_names & _module_interfaces(entry):
+            if module_name not in options[name]:
                 options[name].append(module_name)
     return {"available": True, "options": options}
 
@@ -676,9 +689,9 @@ def _summarize_validation_error(e: ValidationError) -> tuple[str, list[dict[str,
     return summary, errors
 
 
-def _modules_implementing(classes: list[dict[str, str]], interfaces: list[type[Interface]]) -> set[str]:
+def _modules_implementing(classes: list[dict[str, Any]], interfaces: list[type[Interface]]) -> set[str]:
     """Module names among `classes` (`webadmin.get_module_classes()`'s fleet-aggregated list, issue
-    #119) that have at least one row whose resolved class implements every interface in
+    #119) that have at least one row that implements every interface in
     `interfaces` at once (AND semantics per row, mirroring the frontend's own intersection in
     schemaform.js's buildModuleRefControl for fields that need more than one interface at once,
     e.g. DarkBiasScript.camera).
@@ -688,19 +701,12 @@ def _modules_implementing(classes: list[dict[str, str]], interfaces: list[type[I
     instead would let two different hosts' distinct capabilities be mixed together as if they
     belonged to one module, which they don't.
     """
-    allowed: set[str] = set()
-    for entry in classes:
-        try:
-            cls = get_class_from_string(entry["class"])
-        except Exception:
-            continue
-        if inspect.isclass(cls) and all(issubclass(cls, iface) for iface in interfaces):
-            allowed.add(entry["name"])
-    return allowed
+    required = {iface.__name__ for iface in interfaces}
+    return {entry["name"] for entry in classes if required <= _module_interfaces(entry)}
 
 
 def _collect_module_ref_errors(
-    obj: Any, loc: list[Any], classes: list[dict[str, str]], errors: list[dict[str, Any]]
+    obj: Any, loc: list[Any], classes: list[dict[str, Any]], errors: list[dict[str, Any]]
 ) -> None:
     """Recursively walk a validated `Script` instance tree, flagging every module-ref field
     (`Annotated[str, SomeInterface]`, issue #98) whose value isn't a module `classes` says

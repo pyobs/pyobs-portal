@@ -21,7 +21,8 @@ Cross-service connections (all via REST, all optional — configured in :doc:`co
 - **pyobs-web-admin** (``WEBADMIN_URL``/``WEBADMIN_TOKEN``) — the script builder's module-name
   fields (e.g. ``ImagingScript.camera``/``.telescope``) resolve to dropdowns fed by
   ``GET {WEBADMIN_URL}/api/modules/classes/``, filtered per-field by the ``pyobs.interfaces`` each
-  field requires (tagged in pyobs-core via ``Annotated[str, ICamera]``-style metadata).
+  field requires (tagged in pyobs-core via ``Annotated[str, ICamera]``-style metadata). web-admin
+  sends the interfaces of each module; if they are missing, the portal imports the module's class.
 - **Keycloak** (``KEYCLOAK_SERVER_URL``) — optional SSO alongside local Django username/password
   and DRF token auth.
 - **pyobs-task-editor** — a separate client that talks to the same ``/api/`` endpoints as this

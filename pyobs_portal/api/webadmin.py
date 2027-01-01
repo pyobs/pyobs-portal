@@ -8,6 +8,7 @@ today's free-text input.
 """
 
 import logging
+from typing import Any
 
 import requests
 from django.conf import settings
@@ -24,10 +25,15 @@ _CACHE_KEY = "pyobs_portal.api.webadmin.module_classes"
 _CACHE_TTL = 30  # seconds
 _UNCACHED = object()
 
+# web-admin asks the hosts of its fleet one after the other, and each may have to import its module
+# classes first to find their interfaces.
+_TIMEOUT = 15  # seconds
 
-def get_module_classes() -> list[dict[str, str]] | None:
-    """[{"name": module_name, "class": class_fqcn, "host": host}, ...] for every module
-    configured on WEBADMIN_URL, or None.
+
+def get_module_classes() -> list[dict[str, Any]] | None:
+    """[{"name": module_name, "class": class_fqcn, "interfaces": [...], "host": host}, ...] for
+    every module configured on WEBADMIN_URL, or None. "interfaces" is missing if web-admin doesn't
+    know them (too old, or it can't import the class), see schema._module_interfaces().
 
     web-admin's `/api/modules/classes/` is fleet-aggregating (issue #119): the same module name
     can legitimately appear more than once here, once per host, with a different class each time
@@ -52,7 +58,7 @@ def get_module_classes() -> list[dict[str, str]] | None:
     headers = {"X-Hub-Token": settings.WEBADMIN_TOKEN}
 
     try:
-        response = requests.get(url, headers=headers, timeout=5)
+        response = requests.get(url, headers=headers, timeout=_TIMEOUT)
         response.raise_for_status()
         body = response.json()
         modules = body.get("modules") if isinstance(body, dict) else None
