@@ -62,6 +62,13 @@ Introspection and helpers
 ``GET`` ``/api/me/``
     Current user info, including ``can_manage_reservations`` and ``restricted`` (see :doc:`configuration`).
 
+``GET`` ``/api/status/``
+    What the telescope is doing, for every user. ``telescope`` has a ``state`` (``observing``, ``reserved`` or ``idle``),
+    ``until`` (not if idle) and, while observing, the ``task`` (``id`` and ``name``), which is ``null`` if the user may not
+    see its project. ``roofs`` lists the roof modules with ``name``, ``state`` (``open``, ``closed``, ``moving``, ``error``
+    or ``unknown``) and ``updated``, when the module published it. It is empty without a roof or without ``WEBADMIN_URL``,
+    and ``null`` if pyobs-web-admin does not answer and it is not known whether there is a roof.
+
 ``GET`` ``/api/last_task_update/``, ``GET`` ``/api/last_observation_update/``
     Timestamp of the last change, for the frontend's polling.
 

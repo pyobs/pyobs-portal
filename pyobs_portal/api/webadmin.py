@@ -29,6 +29,9 @@ _UNCACHED = object()
 # classes first to find their interfaces.
 _TIMEOUT = 15  # seconds
 
+# For site_status.py, which the app polls: a web-admin that hangs must not hold the workers for long.
+_STATUS_TIMEOUT = 5  # seconds
+
 
 def get_module_classes() -> list[dict[str, Any]] | None:
     """[{"name": module_name, "class": class_fqcn, "interfaces": [...], "host": host}, ...] for
@@ -54,11 +57,30 @@ def get_module_classes() -> list[dict[str, Any]] | None:
     if cached is not _UNCACHED:
         return cached
 
+    data = _fetch_module_classes(_TIMEOUT)
+    cache.set(_CACHE_KEY, data, _CACHE_TTL)
+    return data
+
+
+def get_module_classes_quickly() -> list[dict[str, Any]] | None:
+    """get_module_classes() with a short timeout. A failure is not cached, since the script builder would wait longer
+    and may get an answer."""
+    if not settings.WEBADMIN_URL or not settings.WEBADMIN_TOKEN:
+        return None
+    data = cache.get(_CACHE_KEY)
+    if data is None:
+        data = _fetch_module_classes(_STATUS_TIMEOUT)
+        if data is not None:
+            cache.set(_CACHE_KEY, data, _CACHE_TTL)
+    return data
+
+
+def _fetch_module_classes(timeout: float) -> list[dict[str, Any]] | None:
     url = f"{settings.WEBADMIN_URL.rstrip('/')}/api/modules/classes/"
     headers = {"X-Hub-Token": settings.WEBADMIN_TOKEN}
 
     try:
-        response = requests.get(url, headers=headers, timeout=_TIMEOUT)
+        response = requests.get(url, headers=headers, timeout=timeout)
         response.raise_for_status()
         body = response.json()
         modules = body.get("modules") if isinstance(body, dict) else None
@@ -68,10 +90,29 @@ def get_module_classes() -> list[dict[str, Any]] | None:
 
         if not isinstance(modules, list) or not all(_is_valid_entry(m) for m in modules):
             raise ValueError(f"unexpected module-classes response shape: {body!r}")
-        data = modules
+        return modules
     except (requests.RequestException, ValueError) as exc:
         log.warning("Module-classes lookup at %s failed: %s", url, exc)
-        data = None
+        return None
 
-    cache.set(_CACHE_KEY, data, _CACHE_TTL)
-    return data
+
+def get_motion_states(host: str) -> list[dict[str, Any]] | None:
+    """The modules of one host with their published IMotion state (web-admin's `/api/state/`), or None without a
+    usable answer. Never raises, and not cached. WEBADMIN_URL and WEBADMIN_TOKEN must be set."""
+    url = f"{settings.WEBADMIN_URL.rstrip('/')}/api/state/"
+    try:
+        response = requests.get(
+            url,
+            params={"host": host, "interfaces": "IMotion"},
+            headers={"X-Hub-Token": settings.WEBADMIN_TOKEN},
+            timeout=_STATUS_TIMEOUT,
+        )
+        response.raise_for_status()
+        body = response.json()
+        modules = body.get("modules") if isinstance(body, dict) else None
+        if not isinstance(modules, list) or not all(isinstance(m, dict) for m in modules):
+            raise ValueError("unexpected response shape")
+        return modules
+    except (requests.RequestException, ValueError) as exc:
+        log.warning("State lookup at %s for host %s failed: %s", url, host, exc)
+        return None
