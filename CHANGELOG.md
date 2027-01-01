@@ -13,6 +13,10 @@ Entries for releases before this file existed were generated from commit subject
 
 - Module dropdowns and script validation use the interfaces sent by pyobs-web-admin, so driver packages are no longer needed in the image
 
+### Security
+
+- A Keycloak login no longer takes over a local account just because the username matches, if that account is staff, superuser or has no password (e.g. API accounts of other services). Such a login is refused. Existing links and links by email address keep working
+
 ## [2.10.1] - 2027-01-01
 
 ### Security
