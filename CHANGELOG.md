@@ -9,6 +9,8 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+## [2.11.0] - 2027-01-01
+
 ### Changed
 
 - Module dropdowns and script validation use the interfaces sent by pyobs-web-admin, so driver packages are no longer needed in the image
