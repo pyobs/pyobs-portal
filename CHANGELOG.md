@@ -9,6 +9,10 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+### Added
+
+- Push notifications for the app when an observation of one of the user's projects has finished, failed or was aborted, and optionally when it starts. Off without `FIREBASE_CREDENTIALS_FILE`. New: `/api/push_devices/` and `/api/notifications/`
+
 ### Fixed
 
 - `GET /api/status/`: an observation that takes longer than estimated counts as observing for up to 30 more minutes. Before, the telescope was idle from the estimated end on

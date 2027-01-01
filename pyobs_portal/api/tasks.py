@@ -50,3 +50,10 @@ def sync_allocations():
 
     for project_id in Allocation.objects.values_list("project_id", flat=True).distinct():
         sync_exhaustion(project_id)
+
+
+@shared_task(ignore_result=True)
+def send_notifications(observation_id, event):
+    from pyobs_portal.api.push import notify
+
+    notify(observation_id, event)

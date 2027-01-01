@@ -19,7 +19,7 @@ from django.contrib import admin
 from django.urls import path
 from rest_framework.urlpatterns import format_suffix_patterns
 
-from pyobs_portal.api import views
+from pyobs_portal.api import notifications, views
 
 urlpatterns = [
     path("users/", views.UserList.as_view()),
@@ -38,6 +38,9 @@ urlpatterns = [
     path("reservations/", views.ReservationList.as_view()),
     path("reservations/<int:pk>/", views.ReservationDetail.as_view()),
     path("me/", views.me),
+    path("notifications/", notifications.notification_settings),
+    path("push_devices/", notifications.register_device),
+    path("push_devices/remove/", notifications.remove_device),
     path("last_task_update/", views.last_task_update),
     path("last_observation_update/", views.last_observation_update),
     path("schema/constraints/", views.schema_constraints),

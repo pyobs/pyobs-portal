@@ -102,3 +102,6 @@ migration + serializer changes needed here).
 - [plans/2027-01-01-status-endpoint.md](plans/2027-01-01-status-endpoint.md) — **implemented**,
   unreleased: `GET /api/status/` with observing/reserved/idle and the roof state from
   pyobs-web-admin, for users without access to web-admin.
+- [plans/2027-01-01-push-notifications.md](plans/2027-01-01-push-notifications.md) — **implemented**,
+  unreleased: push messages to the app when an observation has finished, failed or was aborted, for
+  the members of its project, with settings per user and muted projects.
