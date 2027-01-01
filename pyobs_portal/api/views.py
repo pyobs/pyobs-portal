@@ -20,7 +20,7 @@ from rest_framework.views import APIView
 from django.db.models import Max
 from django_filters.rest_framework import DjangoFilterBackend
 
-from . import allocation, archive, restrictions, schema
+from . import allocation, archive, restrictions, schema, site_status
 from .filters import ObservationFilter
 from .models import Task, Observation, ObservationState, Project, Reservation
 from .permissions import IsSuperUser, ReservationPermission, can_manage_reservations
@@ -493,6 +493,19 @@ def site(request):
             "default_merits": getattr(settings, "DEFAULT_MERITS", []),
             "archive_enabled": bool(getattr(settings, "ARCHIVE_URL", "")),
             "restrictions": restrictions.frontend_config(request.user),
+        }
+    )
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def status(request):
+    """What the telescope is doing, for everyone with an account: see site_status.py."""
+    return Response(
+        {
+            "time": timezone.now(),
+            "telescope": site_status.telescope(request.user),
+            "roofs": site_status.roofs(),
         }
     )
 

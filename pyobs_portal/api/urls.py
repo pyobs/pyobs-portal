@@ -49,6 +49,7 @@ urlpatterns = [
     path("validate_script/", views.validate_script),
     path("estimate_duration/", views.estimate_duration),
     path("site/", views.site),
+    path("status/", views.status),
     path("observability/", views.observability),
     path("merit_plot/", views.merit_plot),
 ]
