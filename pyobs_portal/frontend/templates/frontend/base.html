@@ -306,7 +306,7 @@ async function loadSidebarTasks() {
       const label = document.createElement('div');
       label.className = 'text-muted fw-semibold px-2 py-1 d-flex align-items-center gap-1';
       label.style.cssText = 'font-size:0.65rem;letter-spacing:.06em;text-transform:uppercase;border-top:1px solid var(--pyobs-surface-border);' + (idx === 0 ? 'border-top:none;' : '');
-      label.innerHTML = `<i class="bi bi-folder2" style="font-size:0.75rem"></i> ${proj ? proj.name : code}`;
+      label.innerHTML = `<i class="bi bi-folder2" style="font-size:0.75rem"></i> ${escapeHtml(proj ? proj.name : code)}`;
       group.appendChild(label);
 
       byProject[code].sort((a, b) => a.id.localeCompare(b.id)).forEach(task => {
@@ -325,7 +325,7 @@ async function loadSidebarTasks() {
       container.appendChild(group);
     });
   } catch(e) {
-    container.innerHTML = `<div class="text-muted small px-2 py-1">${e.message}</div>`;
+    container.innerHTML = `<div class="text-muted small px-2 py-1">${escapeHtml(e.message)}</div>`;
   }
 }
 loadSidebarTasks();

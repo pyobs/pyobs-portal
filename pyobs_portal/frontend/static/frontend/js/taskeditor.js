@@ -1052,8 +1052,8 @@ async function loadObservationTable(taskId, tableEl, states, ascending, page = 1
         tr.innerHTML = `
           <td class="ps-3">${formatUTCDateTime(obs.start)}</td>
           <td>${formatUTCDateTime(obs.end)}</td>
-          <td><span class="badge ${badge}">${obs.state}</span></td>
-          <td>${obs.target ? (obs.target.name || "") : ""}</td>
+          <td><span class="badge ${badge}">${escapeHtml(obs.state)}</span></td>
+          <td>${escapeHtml(obs.target?.name)}</td>
           ${showData ? `<td>${renderDataCell(obs)}</td>` : ""}
           ${showCancel ? `<td>${obs.state === "pending" ? '<button type="button" class="btn btn-sm btn-outline-danger cancel-observation">Cancel</button>' : ""}</td>` : ""}
         `;
@@ -1100,7 +1100,7 @@ async function loadObservationTable(taskId, tableEl, states, ascending, page = 1
       card.appendChild(footer);
     }
   } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-danger ps-3">${e.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-danger ps-3">${escapeHtml(e.message)}</td></tr>`;
   }
 }
 
@@ -1108,7 +1108,7 @@ async function loadObservationTable(taskId, tableEl, states, ascending, page = 1
 function renderDataCell(obs) {
   if (!obs.archive_url) return "";
   return `
-    <a href="${obs.archive_url}" target="_blank" rel="noopener">Open in archive ↗</a>
+    <a href="${escapeHtml(obs.archive_url)}" target="_blank" rel="noopener">Open in archive ↗</a>
     <button type="button" class="btn btn-sm btn-link p-0 ms-2 data-status-btn">check</button>
   `;
 }

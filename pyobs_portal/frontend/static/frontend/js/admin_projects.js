@@ -113,7 +113,7 @@ async function loadProjects() {
       tbody.appendChild(tr);
     });
   } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="8" class="text-danger">${e.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="text-danger">${escapeHtml(e.message)}</td></tr>`;
   }
 }
 

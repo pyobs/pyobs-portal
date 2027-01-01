@@ -63,6 +63,12 @@ async function apiList(path, params = {}) {
   return results;
 }
 
+/** Escape a value for use in an HTML string, both as text and inside a quoted attribute. */
+function escapeHtml(value) {
+  const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  return String(value ?? "").replace(/[&<>"']/g, (char) => entities[char]);
+}
+
 /**
  * Project time allocation as text (issue #251): "12.3 / 40 h", "12.3 h" when unlimited, or "" when
  * the project carries no usage fields.

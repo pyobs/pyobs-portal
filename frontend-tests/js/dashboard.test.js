@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync("pyobs_portal/frontend/static/frontend/js/dashboard.js", "utf8");
+const api = readFileSync("pyobs_portal/frontend/static/frontend/js/api.js", "utf8");
+const { escapeHtml } = new Function("BASE_URL", `${api}\nreturn {escapeHtml};`)("/");
 const template = readFileSync("pyobs_portal/frontend/templates/frontend/dashboard.html", "utf8");
 
 const obs = (id, state, start) => ({ id, state, task: "t", start, end: start.replace(":00:00Z", ":30:00Z") });
@@ -31,8 +33,8 @@ describe("dashboard night navigation", () => {
     }
     items = undefined;
     const vis = { DataSet, Timeline: class { on() {} setOptions() {} } };
-    new Function("apiList", "apiRequest", "vis", "setInterval", source)(
-      apiList, vi.fn(async (path) => (path === "site/" ? {} : { count: 0 })), vis, () => {},
+    new Function("apiList", "apiRequest", "vis", "setInterval", "escapeHtml", source)(
+      apiList, vi.fn(async (path) => (path === "site/" ? {} : { count: 0 })), vis, () => {}, escapeHtml,
     );
     await vi.waitFor(() => expect(items).toBeDefined());
   });
@@ -101,11 +103,12 @@ describe("dashboard rollover at sunrise", () => {
     vi.setSystemTime(new Date(now));
     document.body.innerHTML = template;
     const vis = { DataSet: class {}, Timeline: class { on() {} } };
-    new Function("apiList", "apiRequest", "vis", "setInterval", source)(
+    new Function("apiList", "apiRequest", "vis", "setInterval", "escapeHtml", source)(
       vi.fn(async () => []),
       vi.fn(async (path) => (path === "site/" ? { latitude: 30.7, longitude: -104 } : { count: 0 })),
       vis,
       () => {},
+      escapeHtml,
     );
     const title = document.getElementById("night-title");
     await vi.waitFor(() => expect(title.textContent).toContain("("));
