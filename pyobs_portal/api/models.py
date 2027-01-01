@@ -160,10 +160,19 @@ class Observation(models.Model):
     # The scheduler's ranking value for this slot at planning time (merit times task priority times project
     # priority), as sent by pyobs-core's Observation.priority. NULL if the scheduler does not set one.
     priority = models.FloatField(null=True, blank=True)
+    # Short text for the observer, as sent by pyobs-core's Observation.failure_reason. Everyone who may see the
+    # observation sees it, and it is part of the push notification. Only for FAILED and ABORTED, see save().
+    failure_reason = models.CharField(max_length=100, null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["start"]
+
+    def save(self, *args, **kwargs):
+        # E.g. a failed observation that is set to completed afterwards.
+        if self.state not in (ObservationState.FAILED, ObservationState.ABORTED):
+            self.failure_reason = None
+        super().save(*args, **kwargs)
 
 
 class Reservation(models.Model):

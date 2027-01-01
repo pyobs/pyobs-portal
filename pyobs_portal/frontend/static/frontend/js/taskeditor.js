@@ -1057,6 +1057,12 @@ async function loadObservationTable(taskId, tableEl, states, ascending, page = 1
           ${showData ? `<td>${renderDataCell(obs)}</td>` : ""}
           ${showCancel ? `<td>${obs.state === "pending" ? '<button type="button" class="btn btn-sm btn-outline-danger cancel-observation">Cancel</button>' : ""}</td>` : ""}
         `;
+        if (obs.failure_reason) {
+          const reason = document.createElement("div");
+          reason.className = "small text-muted";
+          reason.textContent = obs.failure_reason;
+          tr.querySelector(".badge").after(reason);
+        }
         tbody.appendChild(tr);
         tr.querySelector(".cancel-observation")?.addEventListener("click", async (event) => {
           if (!window.confirm(`Cancel observation starting ${formatUTCDateTime(obs.start)}? The task may be scheduled again while active.`)) return;

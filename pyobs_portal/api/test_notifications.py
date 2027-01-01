@@ -79,6 +79,17 @@ class SendingTests(Base):
             self.change(self.observation(), state)
             self.assertEqual([title for _, title, *_ in self.sent], [f"Target: {state}"])
 
+    def test_the_reason_of_a_failure_is_told(self):
+        for state in ("failed", "aborted"):
+            self.sent.clear()
+            self.change(self.observation(), state, failure_reason="Bad weather")
+            self.assertEqual([body for _, _, body, _ in self.sent], ["My site: Bad weather"])
+
+    def test_no_reason_for_a_completed_one(self):
+        obs = self.observation()
+        self.change(obs, "completed", failure_reason="Bad weather")
+        self.assertEqual([body for _, _, body, _ in self.sent], ["My site"])
+
     def test_only_once(self):
         obs = self.observation()
         self.change(obs, "completed")
