@@ -3,9 +3,10 @@
 Mirrors pyobs-archive's resolver: Keycloak's `sub` claim is the join key (see pyobs-core's
 shared-auth design doc), stored on KeycloakIdentity. First Keycloak login for an existing local
 User (matched by email, falling back to username) links the two rather than minting a second,
-disconnected User. Newly-minted accounts are active by default: authorization is now the
-PYOBS_AUTH['REQUIRED_GROUPS'] claims gate (Keycloak group membership), not local activation - see
-pyobs-core's specs/design/shared-authz-keycloak.md.
+disconnected User. Staff, superusers and accounts without a password are only matched by email: a
+login that merely has their username is refused. Newly-minted accounts are active by default:
+authorization is now the PYOBS_AUTH['REQUIRED_GROUPS'] claims gate (Keycloak group membership), not
+local activation - see pyobs-core's specs/design/shared-authz-keycloak.md.
 
 `is_superuser` is synced from the `portal-admin` Keycloak client role on every resolve (login and
 - once pyobs-auth's session-refresh middleware is wired in - token refresh), so portal's existing
@@ -26,6 +27,7 @@ Keycloak - Keycloak is the source of truth here, not whichever flag happened to 
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from django.conf import settings as django_settings
@@ -36,6 +38,23 @@ from pyobs_portal.authentication.models import KeycloakIdentity
 
 PORTAL_ADMIN_CLIENT_ROLE = "portal-admin"
 RESERVATIONS_CLIENT_ROLE = "portal-reservations"
+
+_logger = logging.getLogger(__name__)
+
+
+def _is_protected(user: User) -> bool:
+    """Whether `user` must not be linked just because a Keycloak username matches.
+
+    True for staff, superusers and accounts without a password, e.g. those of other services, which
+    only use an API token. Whoever gets that username in Keycloak would take over the account, and
+    the role sync would strip its rights.
+    """
+    return (
+        user.is_staff
+        or user.is_superuser
+        or not user.password
+        or not user.has_usable_password()
+    )
 
 
 def resolve_user(claims: dict[str, Any]) -> User | None:
@@ -57,6 +76,13 @@ def resolve_user(claims: dict[str, Any]) -> User | None:
             # User.objects.create() below hits a UNIQUE constraint on username instead of linking
             # the existing account.
             user = User.objects.filter(username=username).first()
+            if user is not None and _is_protected(user):
+                _logger.warning(
+                    "Keycloak login refused: the username %r belongs to a local account that is staff, superuser or "
+                    "has no password. To link it, set its email address to the one in Keycloak.",
+                    username,
+                )
+                return None
         if user is None:
             user = User.objects.create(
                 username=username, email=email or "", is_active=True

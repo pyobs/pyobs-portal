@@ -9,6 +9,10 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+### Security
+
+- A Keycloak login no longer takes over a local account just because the username matches, if that account is staff, superuser or has no password (e.g. API accounts of other services). Such a login is refused. Existing links and links by email address keep working
+
 ## [2.11.0] - 2027-01-01
 
 ### Changed
