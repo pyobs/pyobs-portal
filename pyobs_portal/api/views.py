@@ -12,7 +12,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.decorators import permission_classes, api_view
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -50,6 +50,16 @@ class UserDetail(generics.RetrieveUpdateAPIView):
 def accessible_projects_q(user: User) -> Q:
     """Query for the projects a user may access: public projects plus their memberships."""
     return Q(public=True) | Q(users__in=[user])
+
+
+def writable_projects(user: User):
+    """Projects whose observations a user may change: their memberships, all for superusers.
+
+    Public projects are read-only for everyone else, as for tasks (TaskSerializer.validate).
+    """
+    if user.is_superuser:
+        return Project.objects.all()
+    return Project.objects.filter(users=user)
 
 
 @permission_classes([IsAuthenticated])
@@ -276,9 +286,14 @@ class CancelObservation(APIView):
                     accessible_projects_q(request.user)
                 )
             )
+        observation = get_object_or_404(queryset, pk=pk)
+        writable = queryset.filter(task__project__in=writable_projects(request.user))
+        if not writable.filter(pk=pk).exists():
+            raise PermissionDenied(
+                f"You are not a member of project {observation.task.project_id}; public projects are read-only."
+            )
         # Authorization stays in the UPDATE; a worker starting the slot wins safely.
-        get_object_or_404(queryset, pk=pk)
-        queryset.filter(pk=pk, state=ObservationState.PENDING).update(
+        writable.filter(pk=pk, state=ObservationState.PENDING).update(
             state=ObservationState.CANCELED, updated_at=timezone.now()
         )
         observation = get_object_or_404(queryset, pk=pk)
@@ -305,13 +320,9 @@ class CancelObservations(APIView):
         queryset = Observation.objects.filter(
             end__gte=Time(after).to_datetime(tz), state=ObservationState.PENDING
         )
-        # Non-superusers may only cancel observations of projects they can access.
+        # Non-superusers may only cancel observations of projects they are a member of.
         if not self.request.user.is_superuser:
-            queryset = queryset.filter(
-                task__project__in=Project.objects.filter(
-                    accessible_projects_q(self.request.user)
-                )
-            )
+            queryset = queryset.filter(task__project__in=writable_projects(self.request.user))
         queryset.update(state=ObservationState.CANCELED, updated_at=timezone.now())
         return Response({})
 

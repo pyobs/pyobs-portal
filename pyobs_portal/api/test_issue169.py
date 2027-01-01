@@ -239,9 +239,12 @@ class CancelObservationTests(TestCase):
     def test_project_access_and_authentication(self):
         self.project.users.clear()
         self.assertEqual(self.client.post(self.url).status_code, 404)
+        # public projects are read-only for non-members
         self.project.public = True
         self.project.save()
-        self.assertEqual(self.client.post(self.url).status_code, 200)
+        self.assertEqual(self.client.post(self.url).status_code, 403)
+        self.obs.refresh_from_db()
+        self.assertEqual(self.obs.state, "pending")
         self.project.public = False
         self.project.save()
         self.user.is_superuser = True

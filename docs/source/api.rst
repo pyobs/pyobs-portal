@@ -32,7 +32,8 @@ Core resources
     List (filtered to accessible projects; includes ``archive_url`` when ``ARCHIVE_URL`` is set) /
     create / retrieve / update observations. ``priority`` is the scheduler's ranking value for the slot at
     planning time (merit times task priority times project priority), or ``null`` if the scheduler did not set
-    one; pyobs-core writes it into the FITS header of the frames of the run.
+    one; pyobs-core writes it into the FITS header of the frames of the run. Creating and updating needs
+    membership in the task's project (or superuser), a public project only grants reading.
 
 ``GET`` ``/api/observations/<id>/frames/``
     On-demand frame count / reduction status from pyobs-archive: ``{"archive_url", "count",
@@ -43,7 +44,7 @@ Core resources
     Observations for a single task.
 
 ``POST`` ``/api/cancel_observations/``
-    Cancel one or more pending/in-progress observations.
+    Cancel one or more pending observations of the user's own projects (all for superusers).
 
 ``GET``/``POST`` ``/api/reservations/``, ``GET``/``PUT``/``PATCH``/``DELETE`` ``/api/reservations/<id>/``
     Times in which the telescope is used without the robot. Readable by every user, writable by
@@ -100,7 +101,8 @@ Cancel one observation
 
 ``POST /api/observations/<id>/cancel/`` cancels an accessible pending observation
 and returns its serialized representation. Authentication and the existing project
-access rules apply; missing/inaccessible IDs return 404. Session requests require
+access rules apply; missing/inaccessible IDs return 404, and observations of a public
+project the user is not a member of return 403. Session requests require
 CSRF. An already-canceled observation returns 200 without changing its timestamp;
 other states return 409 with the current state. GET is not supported. The legacy
 bulk cancellation endpoint remains compatible with existing schedulers.
