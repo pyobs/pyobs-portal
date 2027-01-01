@@ -29,16 +29,18 @@ Migrations and static file collection run automatically on startup. Create a sup
 or set ``ADMIN_USERNAME``/``ADMIN_PASSWORD_HASH`` in ``.env`` to skip this — see
 :doc:`configuration`.
 
-Site-specific hardware drivers
-*******************************
+Site-specific packages
+**********************
 
-The published image only ships ``pyobs-core``. The script builder's module-name dropdowns resolve
-real module classes with ``issubclass()`` against ``pyobs.interfaces`` (see :doc:`architecture`),
-which means each configured module's class actually has to *import* in this process — so a
-site using hardware-specific driver packages (``pyobs-iagvt``, ``pyobs-fli``, ``pyobs-brot``, ...)
-needs those installed on top of the base image. Since that's site-specific (and often private), it
-doesn't belong in this repo or its published image — build a thin derived image instead, in your
-own deployment config repo::
+The published image only ships ``pyobs-core``. Hardware driver packages (``pyobs-fli``,
+``pyobs-brot``, ...) are not needed here: pyobs-web-admin sends the interfaces of each module for the
+script builder's module-name dropdowns (see :doc:`architecture`). Only a web-admin that doesn't send
+them yet makes the portal import the module classes itself, and then a module whose package is
+missing here doesn't show up in the dropdowns. In a fleet, this goes for the web-admin on every host.
+
+A package that brings its own scripts (e.g. ``pyobs-iagvt``) still has to be installed on top of the
+base image. Since that's site-specific (and often private), it doesn't belong in this repo or its
+published image — build a thin derived image instead, in your own deployment config repo::
 
     # deploy/Dockerfile
     FROM ghcr.io/pyobs/pyobs-portal:latest

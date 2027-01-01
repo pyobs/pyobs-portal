@@ -25,7 +25,7 @@ including periodic cleanup.
 
 ## Documentation
 
-Full installation (Docker Compose, including site-specific hardware-driver images), configuration
+Full installation (Docker Compose, including images with site-specific packages), configuration
 (every environment variable), architecture (how this fits into the rest of the pyobs fleet, and
 how the script-builder extension mechanism works), REST API reference, and web frontend guide: see
 [`docs/source/`](docs/source/) (built with Sphinx — `cd docs && uv run --group dev make html`).
