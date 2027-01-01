@@ -91,10 +91,10 @@ async function loadTasks(showInactive) {
             if (!task.active) tr.classList.add("text-muted", "opacity-50");
             tr.innerHTML = `
               <td class="ps-3"></td>
-              <td class="ps-3">${task.id}</td>
-              <td>${task.name || ""}</td>
-              <td>${task.duration}</td>
-              <td>${task.priority}</td>
+              <td class="ps-3">${escapeHtml(task.id)}</td>
+              <td>${escapeHtml(task.name)}</td>
+              <td>${escapeHtml(task.duration)}</td>
+              <td>${escapeHtml(task.priority)}</td>
               <td>${task.active ? '<i class="bi bi-check-circle text-success"></i>' : '<i class="bi bi-dash-circle text-muted"></i>'}</td>
             `;
 
@@ -134,7 +134,7 @@ async function loadTasks(showInactive) {
         container.appendChild(card);
       });
   } catch (e) {
-    container.innerHTML = `<p class="text-danger">${e.message}</p>`;
+    container.innerHTML = `<p class="text-danger">${escapeHtml(e.message)}</p>`;
   }
 }
 

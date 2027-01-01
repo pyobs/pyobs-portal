@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 const source = readFileSync("pyobs_portal/frontend/static/frontend/js/taskeditor.js", "utf8");
-const { loadObservationTable } = new Function(`${source}\nreturn {loadObservationTable};`)();
+const api = readFileSync("pyobs_portal/frontend/static/frontend/js/api.js", "utf8");
+const { escapeHtml } = new Function("BASE_URL", `${api}\nreturn {escapeHtml};`)("/");
+const { loadObservationTable } = new Function("escapeHtml", `${source}\nreturn {loadObservationTable};`)(escapeHtml);
 const pending = { id: 7, state: "pending", start: "2026-10-15T20:00:00Z", end: "2026-10-15T20:01:00Z", target: null };
 let request;
 beforeEach(() => {
