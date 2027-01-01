@@ -9,6 +9,10 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/status/`: whether the telescope is observing, reserved or idle, and the state of the roof (from pyobs-web-admin), for every user with an account. Observations of projects that the user may not see are not named
+
 ## [2.11.1] - 2027-01-01
 
 ### Security

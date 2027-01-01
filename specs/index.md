@@ -99,3 +99,6 @@ migration + serializer changes needed here).
   (`SequentialRunner.scripts`, `ConditionalRunner.true`, ...) found by an annotation walk, filtered
   `/api/schema/scripts/` tree, editor notice, system checks. **implemented, unreleased** (extends #198; Repos:
   pyobs-portal)
+- [plans/2027-01-01-status-endpoint.md](plans/2027-01-01-status-endpoint.md) — **implemented**,
+  unreleased: `GET /api/status/` with observing/reserved/idle and the roof state from
+  pyobs-web-admin, for users without access to web-admin.
