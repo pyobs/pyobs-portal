@@ -2,6 +2,7 @@ from io import StringIO
 from unittest import skipUnless
 
 from django.conf import settings as django_settings
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -129,7 +130,7 @@ class ResolveUserTests(TestCase):
 
     def test_links_an_existing_user_by_username_when_email_does_not_match(self):
         # e.g. an admin-created local User with no email address set
-        existing = User.objects.create(username="noemail")
+        existing = User.objects.create(username="noemail", password=make_password("secret"))
 
         user = resolve_user(
             {
@@ -143,6 +144,48 @@ class ResolveUserTests(TestCase):
         self.assertEqual(
             KeycloakIdentity.objects.get(user=existing).keycloak_sub, "sub-5"
         )
+
+    def test_does_not_link_protected_accounts_by_username(self):
+        # e.g. the API accounts of other services: whoever has that username in Keycloak must not get them
+        password = make_password("secret")
+        accounts = {
+            "staff": {"is_staff": True, "password": password},
+            "superuser": {"is_superuser": True, "password": password},
+            "disabled-password": {"password": make_password(None)},
+            "empty-password": {"password": ""},
+        }
+        for name, fields in accounts.items():
+            with self.subTest(name):
+                existing = User.objects.create(username=name, **fields)
+                claims = {"sub": f"sub-{name}", "email": f"{name}@example.org", "preferred_username": name}
+
+                with self.assertLogs("pyobs_portal.authentication.keycloak", "WARNING") as logs:
+                    self.assertIsNone(resolve_user(claims))
+
+                self.assertIn(name, logs.output[0])
+                self.assertFalse(KeycloakIdentity.objects.filter(keycloak_sub=claims["sub"]).exists())
+                self.assertEqual(User.objects.filter(username=name).count(), 1)
+                unchanged = User.objects.get(pk=existing.pk)
+                self.assertEqual(
+                    (unchanged.is_staff, unchanged.is_superuser), (existing.is_staff, existing.is_superuser)
+                )
+
+    def test_links_a_protected_account_by_email(self):
+        existing = User.objects.create(
+            username="service", email="person@example.org", password=make_password(None)
+        )
+
+        user = resolve_user({"sub": "sub-mail", "email": "person@example.org", "preferred_username": "person"})
+
+        self.assertEqual(user.pk, existing.pk)
+
+    def test_existing_link_of_a_protected_account_keeps_working(self):
+        existing = User.objects.create(username="linked", is_superuser=True, password=make_password(None))
+        KeycloakIdentity.objects.create(user=existing, keycloak_sub="sub-linked")
+
+        user = resolve_user({"sub": "sub-linked", "preferred_username": "linked"})
+
+        self.assertEqual(user.pk, existing.pk)
 
     def test_falls_back_to_sub_as_username_without_preferred_username(self):
         user = resolve_user({"sub": "sub-6", "email": "no-username@example.org"})

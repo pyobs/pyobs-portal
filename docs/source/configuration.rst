@@ -94,6 +94,10 @@ to ``pyobs_portal/local_settings.py`` for local overrides, or set the following 
     reservations: it is synced into the Django group ``reservations`` on every login, so for
     Keycloak users, changes to that group in the Django admin don't last.
 
+    The first login is linked to an existing local account with the same email address, otherwise the
+    same username. Staff, superusers and accounts without a password are never linked by username,
+    such a login is refused. To link one on purpose, set its email address to the one in Keycloak.
+
 ``KEYCLOAK_REALM`` (default: ``pyobs``)
     Keycloak realm.
 
