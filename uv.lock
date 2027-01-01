@@ -3017,7 +3017,7 @@ full = [
 
 [[package]]
 name = "pyobs-portal"
-version = "2.11.3"
+version = "2.12.0"
 source = { editable = "." }
 dependencies = [
     { name = "apscheduler" },
