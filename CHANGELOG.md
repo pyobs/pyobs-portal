@@ -9,6 +9,8 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+## [2.10.1] - 2027-01-01
+
 ### Security
 
 - Observations of public projects are read-only for non-members. Before, every logged-in user could create, change and cancel them through the API. The accounts of the scheduler and the mastermind have to be superusers or members of all projects they observe.
