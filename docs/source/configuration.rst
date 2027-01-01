@@ -131,6 +131,13 @@ to ``pyobs_portal/local_settings.py`` for local overrides, or set the following 
     Service token for the archive's ``frames_view`` API; unset makes the on-demand
     frame-count/reduction check always report ``"unavailable"`` (links still work).
 
+``FIREBASE_CREDENTIALS_FILE`` (default: empty)
+    Path of the key file of a Firebase service account, for push messages to the app about finished, failed and aborted
+    observations. Empty switches them off. The account only needs to be allowed to send messages
+    (``cloudmessaging.messages.create``). Set it for the web server and the Celery worker; only the worker reads the file,
+    so mount it there. The messages pass through Google and have the name of the task, the state, the site and the
+    number of the observation.
+
 ``WEBADMIN_URL`` / ``WEBADMIN_TOKEN`` (default: empty)
     Base URL and service token for a `pyobs-web-admin
     <https://github.com/pyobs/pyobs-web-admin>`_ instance, queried at ``{WEBADMIN_URL}/api/modules/classes/``

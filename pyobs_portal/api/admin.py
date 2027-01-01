@@ -51,3 +51,18 @@ class TargetAdmin(admin.ModelAdmin):
 @admin.register(Observation)
 class ObservationAdmin(admin.ModelAdmin):
     list_display = ["task", "start", "end", "state"]
+
+
+@admin.register(PushDevice)
+class PushDeviceAdmin(admin.ModelAdmin):
+    # Without the token, which is a secret.
+    list_display = ["user", "site", "created_at", "updated_at"]
+    fields = readonly_fields = ["user", "site", "site_name", "created_at", "updated_at"]
+
+    def has_add_permission(self, request) -> bool:
+        return False
+
+
+@admin.register(NotificationSettings)
+class NotificationSettingsAdmin(admin.ModelAdmin):
+    list_display = ["user", "started", "completed", "failed", "aborted"]
